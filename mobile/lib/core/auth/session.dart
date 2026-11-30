@@ -96,7 +96,9 @@ class SessionController extends Notifier<SessionState> {
 
   String? _androidVersion() {
     try {
-      return Platform.operatingSystemVersion;
+      // Chaîne libre et parfois longue (empreinte du build) : le serveur garde 30 caractères.
+      final v = Platform.operatingSystemVersion.trim();
+      return v.length > 30 ? v.substring(0, 30) : v;
     } catch (_) {
       return null;
     }

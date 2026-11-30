@@ -29,6 +29,13 @@ it('crée un compte avec un numéro normalisé', function () {
         ->assertJsonPath('user.shop_name', 'Chez Maman Brigitte');
 });
 
+it('accepte une version Android trop longue et la coupe', function () {
+    $device = ['android_version' => str_repeat('TP1A.220624.014 release-keys ', 3)] + device();
+    $this->postJson('/api/auth/register', registerPayload(['device' => $device]))->assertCreated();
+
+    expect(mb_strlen(Device::first()->android_version))->toBe(30);
+});
+
 it('refuse un code faible et un numéro déjà pris', function () {
     $this->postJson('/api/auth/register', registerPayload(['pin' => '1234']))
         ->assertStatus(422)->assertJsonPath('code', 'weak_pin');
