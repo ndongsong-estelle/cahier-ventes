@@ -77,3 +77,4 @@
 - 2026-11-22 — T-15 — Risque signalé (non changé) : throttle public de 10/min/IP alors que les réseaux mobiles partagent les IP (CGNAT) ; noté dans DEPLOY.md
 - 2026-11-23 — CI — compileSdk = 37 (exigé par flutter_local_notifications, sms_autofill, androidx.core 1.19) ; resValues activé pour les flavors (AGP 9). minSdk 26 inchangé
 - 2026-11-23 — CI — Java 21 dans la CI (le lint d'AGP 9 plantait sous Java 17 : List.removeLast) ; l'app reste compilée pour Java 17
+- 2026-11-30 — CI — Un seul APK ARM (armeabi-v7a + arm64-v8a) au lieu de --split-per-abi : l'APK arm64 était refusé (« incompatible ») sur des téléphones 32 bits, et le commerçant ne peut pas choisir le bon fichier

@@ -85,4 +85,4 @@ restaure les photos.
 Push : tests backend et mobile, APK de développement (serveur 10.0.2.2, pour l'émulateur) en artifact.
 Lancement manuel avec api_url : APK de test pointant vers le serveur local d'Estha (téléphone sur le même Wi-Fi).
 Lancement manuel "Build pilote" : échoue si la variable PILOT_API_URL est vide ; signe avec le keystore des secrets
-(échoue s'il manque) ; APK armeabi-v7a et arm64-v8a en artifact.
+(échoue s'il manque) ; un seul APK (armeabi-v7a + arm64-v8a réunis) en artifact.

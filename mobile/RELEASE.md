@@ -55,10 +55,8 @@ Conseil : dans l'environment `pilote`, ajoutez une règle « Deployment branches
   Le workflow échoue volontairement si `PILOT_API_URL` ou le keystore manquent, ou si l'APK est signé
   avec une clé de debug ou une autre empreinte que `PILOT_CERT_SHA256`. Le flavor pilote n'accepte que le HTTPS.
 
-Résultat : artifact `apk-pilote` (zip) avec deux fichiers :
-
-- `app-arm64-v8a-pilote-release.apk` : presque tous les téléphones récents (à essayer d'abord) ;
-- `app-armeabi-v7a-pilote-release.apk` : vieux téléphones d'entrée de gamme (si le premier refuse de s'installer).
+Résultat : artifact `apk-pilote` (zip) avec un seul fichier, `app-pilote-release.apk`, qui s'installe sur
+tous les téléphones Android 8 ou plus récents, 32 ou 64 bits. C'est ce fichier qu'on envoie à tout le monde.
 
 Le numéro de version (`versionCode`) suit le numéro du run GitHub : chaque build pilote s'installe par-dessus le précédent.
 
