@@ -1,6 +1,6 @@
-import 'package:cahier_ventes/core/db/database.dart';
-import 'package:cahier_ventes/core/db/ledger_repository.dart';
-import 'package:cahier_ventes/core/domain/ledger.dart';
+import 'package:sellam_now/core/db/database.dart';
+import 'package:sellam_now/core/db/ledger_repository.dart';
+import 'package:sellam_now/core/domain/ledger.dart';
 import 'package:drift/drift.dart' show Value;
 import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';

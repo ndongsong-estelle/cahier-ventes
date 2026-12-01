@@ -9,14 +9,14 @@ import 'core/telemetry/telemetry.dart';
 import 'core/theme/app_theme.dart';
 import 'features/settings/ui/lock_gate.dart';
 
-class CahierApp extends ConsumerStatefulWidget {
-  const CahierApp({super.key});
+class SellamApp extends ConsumerStatefulWidget {
+  const SellamApp({super.key});
 
   @override
-  ConsumerState<CahierApp> createState() => _CahierAppState();
+  ConsumerState<SellamApp> createState() => _SellamAppState();
 }
 
-class _CahierAppState extends ConsumerState<CahierApp> {
+class _SellamAppState extends ConsumerState<SellamApp> {
   final _refresh = ValueNotifier<int>(0);
   late final GoRouter _router = buildRouter(
     session: () => ref.read(sessionProvider),
@@ -92,7 +92,7 @@ class _CahierAppState extends ConsumerState<CahierApp> {
       }
     });
     return MaterialApp.router(
-      title: 'Cahier de ventes',
+      title: 'Sellam Now',
       debugShowCheckedModeBanner: false,
       theme: buildAppTheme(),
       routerConfig: _router,

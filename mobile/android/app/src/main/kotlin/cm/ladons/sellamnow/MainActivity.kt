@@ -1,4 +1,4 @@
-package cm.cahierventes.cahier_ventes
+package cm.ladons.sellamnow
 
 import io.flutter.embedding.android.FlutterActivity
 

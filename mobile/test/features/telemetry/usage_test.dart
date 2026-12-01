@@ -1,9 +1,9 @@
 import 'dart:convert';
 
-import 'package:cahier_ventes/core/db/settings_store.dart';
-import 'package:cahier_ventes/core/providers.dart';
-import 'package:cahier_ventes/core/sync/sync_runner.dart';
-import 'package:cahier_ventes/core/telemetry/whitelist.dart';
+import 'package:sellam_now/core/db/settings_store.dart';
+import 'package:sellam_now/core/providers.dart';
+import 'package:sellam_now/core/sync/sync_runner.dart';
+import 'package:sellam_now/core/telemetry/whitelist.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 

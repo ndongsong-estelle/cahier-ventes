@@ -1,4 +1,4 @@
-import 'package:cahier_ventes/core/domain/ledger.dart';
+import 'package:sellam_now/core/domain/ledger.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 PaymentLine pay(String id, int amount, DateTime at, {bool deleted = false}) =>

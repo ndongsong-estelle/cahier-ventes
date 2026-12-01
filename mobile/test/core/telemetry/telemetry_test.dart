@@ -1,10 +1,10 @@
 import 'dart:convert';
 import 'dart:io';
 
-import 'package:cahier_ventes/core/api/api_client.dart';
-import 'package:cahier_ventes/core/db/database.dart';
-import 'package:cahier_ventes/core/telemetry/telemetry.dart';
-import 'package:cahier_ventes/core/telemetry/whitelist.dart';
+import 'package:sellam_now/core/api/api_client.dart';
+import 'package:sellam_now/core/db/database.dart';
+import 'package:sellam_now/core/telemetry/telemetry.dart';
+import 'package:sellam_now/core/telemetry/whitelist.dart';
 import 'package:drift/drift.dart' show driftRuntimeOptions;
 import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';

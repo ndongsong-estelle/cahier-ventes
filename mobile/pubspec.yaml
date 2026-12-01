@@ -1,5 +1,5 @@
-name: cahier_ventes
-description: "A new Flutter project."
+name: sellam_now
+description: "Sellam Now, par Ladons : gestion commerciale pour petits commerçants."
 # The following line prevents the package from being accidentally published to
 # pub.dev using `flutter pub publish`. This is preferred for private packages.
 publish_to: 'none' # Remove this line if you wish to publish to pub.dev
@@ -82,6 +82,21 @@ flutter:
   # included with your application, so that you can use the icons in
   # the material Icons class.
   uses-material-design: true
+
+  # Polices Ladons (licence OFL, voir assets/fonts/OFL-*.txt).
+  fonts:
+    - family: InstrumentSans
+      fonts:
+        - asset: assets/fonts/InstrumentSans-400.ttf
+          weight: 400
+        - asset: assets/fonts/InstrumentSans-500.ttf
+          weight: 500
+        - asset: assets/fonts/InstrumentSans-600.ttf
+          weight: 600
+    - family: Bitter
+      fonts:
+        - asset: assets/fonts/Bitter-600.ttf
+          weight: 600
 
   # To add assets to your application, add an assets section, like this:
   # assets:

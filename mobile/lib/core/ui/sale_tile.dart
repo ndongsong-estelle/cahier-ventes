@@ -65,7 +65,7 @@ class SaleThumb extends StatelessWidget {
         child: file != null && file.existsSync()
             ? Image.file(file, fit: BoxFit.cover, cacheWidth: 160)
             : const ColoredBox(
-                color: Color(0xFFE8EDE9),
+                color: AppColors.tint,
                 child: Icon(
                   Icons.shopping_basket,
                   color: AppColors.green,

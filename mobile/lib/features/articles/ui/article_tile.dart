@@ -7,14 +7,7 @@ import '../../../core/domain/ledger.dart';
 import '../../../core/format/fcfa.dart';
 import '../../../core/theme/app_theme.dart';
 
-const _tileColors = [
-  Color(0xFF2E7D32),
-  Color(0xFF1565C0),
-  Color(0xFF6A1B9A),
-  Color(0xFF00838F),
-  Color(0xFF4E342E),
-  Color(0xFFAD1457),
-];
+const _tileColors = AppColors.tilePalette;
 
 String initials(String? name) {
   final words = (name ?? '')
@@ -48,7 +41,7 @@ class ArticlePicture extends StatelessWidget {
           style: const TextStyle(
             fontSize: 40,
             fontWeight: FontWeight.w800,
-            color: Colors.white,
+            color: AppColors.white,
           ),
         ),
       ),
@@ -78,7 +71,7 @@ class StockBadge extends StatelessWidget {
         style: const TextStyle(
           fontSize: 16,
           fontWeight: FontWeight.w800,
-          color: Colors.white,
+          color: AppColors.white,
         ),
       ),
     );

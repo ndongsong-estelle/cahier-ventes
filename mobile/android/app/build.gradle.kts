@@ -18,7 +18,7 @@ if (hasReleaseKey) {
 }
 
 android {
-    namespace = "cm.cahierventes.cahier_ventes"
+    namespace = "cm.ladons.sellamnow"
     // flutter_local_notifications, sms_autofill et androidx.core 1.19 exigent 37 (minSdk et targetSdk inchangés).
     compileSdk = 37
     ndkVersion = flutter.ndkVersion
@@ -31,7 +31,7 @@ android {
     }
 
     defaultConfig {
-        applicationId = "cm.cahierventes.app"
+        applicationId = "cm.ladons.sellamnow"
         // You can update the following values to match your application needs.
         // For more information, see: https://flutter.dev/to/review-gradle-config.
         minSdk = 26
@@ -67,13 +67,13 @@ android {
             dimension = "env"
             applicationIdSuffix = ".dev"
             versionNameSuffix = "-dev"
-            resValue("string", "app_name", "Cahier de ventes Dev")
+            resValue("string", "app_name", "Sellam Now Dev")
             signingConfig = signingConfigs.getByName("debug")
         }
         // APK distribué : HTTPS uniquement, signé avec la clé du pilote si disponible.
         create("pilote") {
             dimension = "env"
-            resValue("string", "app_name", "Cahier de ventes")
+            resValue("string", "app_name", "Sellam Now")
             signingConfig = if (hasReleaseKey) {
                 signingConfigs.getByName("release")
             } else {

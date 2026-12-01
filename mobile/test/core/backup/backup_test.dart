@@ -1,13 +1,13 @@
 import 'dart:convert';
 
-import 'package:cahier_ventes/core/api/api_client.dart';
-import 'package:cahier_ventes/core/backup/backup_api.dart';
-import 'package:cahier_ventes/core/backup/backup_service.dart';
-import 'package:cahier_ventes/core/backup/cahier_file.dart';
-import 'package:cahier_ventes/core/db/database.dart';
-import 'package:cahier_ventes/core/db/ledger_repository.dart';
-import 'package:cahier_ventes/core/db/settings_store.dart';
-import 'package:cahier_ventes/core/sync/sync_runner.dart';
+import 'package:sellam_now/core/api/api_client.dart';
+import 'package:sellam_now/core/backup/backup_api.dart';
+import 'package:sellam_now/core/backup/backup_service.dart';
+import 'package:sellam_now/core/backup/cahier_file.dart';
+import 'package:sellam_now/core/db/database.dart';
+import 'package:sellam_now/core/db/ledger_repository.dart';
+import 'package:sellam_now/core/db/settings_store.dart';
+import 'package:sellam_now/core/sync/sync_runner.dart';
 import 'package:dio/dio.dart';
 import 'package:drift/drift.dart' show driftRuntimeOptions;
 import 'package:drift/native.dart';

@@ -1,4 +1,4 @@
-/// Montants en int FCFA, jamais de float. Espaces insécables : "15 000 F" ne se coupe pas.
+/// Montants en int FCFA, jamais de float. Espaces insécables : "15 000 FCFA" ne se coupe pas.
 const String nbsp = ' ';
 
 String formatFcfa(int amount) {
@@ -9,7 +9,7 @@ String formatFcfa(int amount) {
     if (i > 0 && (digits.length - i) % 3 == 0) buffer.write(nbsp);
     buffer.write(digits[i]);
   }
-  return '${negative ? '-' : ''}$buffer${nbsp}F';
+  return '${negative ? '-' : ''}$buffer${nbsp}FCFA';
 }
 
 /// Lit une saisie ("15 000", "15000 F") en int. Null si vide ou invalide.

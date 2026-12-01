@@ -15,7 +15,7 @@ class SellButton extends StatelessWidget {
       child: FloatingActionButton.extended(
         heroTag: null,
         backgroundColor: AppColors.green,
-        foregroundColor: Colors.white,
+        foregroundColor: AppColors.white,
         onPressed: () => context.push(Routes.sell),
         icon: const Icon(Icons.add, size: 34),
         label: const Text(

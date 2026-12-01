@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../../core/theme/app_theme.dart';
 import '../../account/ui/widgets.dart';
 
 /// Petite fenêtre avec un champ texte. Renvoie le texte ou null.
@@ -72,7 +73,7 @@ Future<List<String>?> askPins(
         ),
         FilledButton(
           style: danger
-              ? FilledButton.styleFrom(backgroundColor: const Color(0xFFC62828))
+              ? FilledButton.styleFrom(backgroundColor: AppColors.red)
               : null,
           onPressed: () =>
               Navigator.of(context).pop([for (final c in controllers) c.text]),

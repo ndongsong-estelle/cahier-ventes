@@ -2,14 +2,14 @@ import 'dart:convert';
 import 'dart:io';
 import 'dart:typed_data';
 
-import 'package:cahier_ventes/app.dart';
-import 'package:cahier_ventes/core/auth/token_store.dart';
-import 'package:cahier_ventes/core/backup/manual_backup.dart';
-import 'package:cahier_ventes/core/db/database.dart';
-import 'package:cahier_ventes/core/providers.dart';
-import 'package:cahier_ventes/core/notifications/weekly_notification.dart';
-import 'package:cahier_ventes/core/sync/sync_runner.dart';
-import 'package:cahier_ventes/core/ui/share.dart';
+import 'package:sellam_now/app.dart';
+import 'package:sellam_now/core/auth/token_store.dart';
+import 'package:sellam_now/core/backup/manual_backup.dart';
+import 'package:sellam_now/core/db/database.dart';
+import 'package:sellam_now/core/providers.dart';
+import 'package:sellam_now/core/notifications/weekly_notification.dart';
+import 'package:sellam_now/core/sync/sync_runner.dart';
+import 'package:sellam_now/core/ui/share.dart';
 import 'package:dio/dio.dart';
 import 'package:drift/drift.dart' show DatabaseConnection, driftRuntimeOptions;
 import 'package:drift/native.dart';
@@ -126,7 +126,7 @@ class TestEnv {
         container: container = ProviderContainer(
           overrides: [...overrides, ...extra],
         ),
-        child: const CahierApp(),
+        child: const SellamApp(),
       ),
     );
     await settle(tester);

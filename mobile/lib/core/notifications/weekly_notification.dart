@@ -64,7 +64,7 @@ class LocalWeeklyNotification implements WeeklyNotification {
         next.day,
         19,
       ),
-      title: 'Cahier de ventes',
+      title: 'Sellam Now',
       body: weeklyText,
       notificationDetails: const NotificationDetails(
         android: AndroidNotificationDetails(

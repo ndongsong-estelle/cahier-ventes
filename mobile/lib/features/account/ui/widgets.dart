@@ -27,7 +27,7 @@ class BigButton extends StatelessWidget {
             height: 28,
             child: CircularProgressIndicator(
               strokeWidth: 3,
-              color: Colors.white,
+              color: AppColors.white,
             ),
           )
         : Text(label, textAlign: TextAlign.center);
@@ -170,7 +170,7 @@ class PinPadState extends State<PinPad> {
                     shape: BoxShape.circle,
                     color: i < _pin.length
                         ? AppColors.text
-                        : Colors.transparent,
+                        : AppColors.transparent,
                     border: Border.all(color: AppColors.text, width: 2),
                   ),
                 ),

@@ -1,10 +1,10 @@
 import 'dart:io';
 
 import 'package:archive/archive.dart';
-import 'package:cahier_ventes/core/backup/cahier_file.dart';
-import 'package:cahier_ventes/core/backup/manual_backup.dart';
-import 'package:cahier_ventes/core/db/database.dart';
-import 'package:cahier_ventes/core/db/ledger_repository.dart';
+import 'package:sellam_now/core/backup/cahier_file.dart';
+import 'package:sellam_now/core/backup/manual_backup.dart';
+import 'package:sellam_now/core/db/database.dart';
+import 'package:sellam_now/core/db/ledger_repository.dart';
 import 'package:drift/drift.dart' show driftRuntimeOptions;
 import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';

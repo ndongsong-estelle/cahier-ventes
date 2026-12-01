@@ -146,7 +146,7 @@ class _QuestionCardState extends ConsumerState<QuestionCard> {
     if (q == null) return const SizedBox.shrink();
     return Card(
       margin: const EdgeInsets.fromLTRB(12, 8, 12, 0),
-      color: const Color(0xFFEAF5EE),
+      color: AppColors.tint,
       child: Padding(
         padding: const EdgeInsets.fromLTRB(16, 4, 4, 12),
         child: Column(
@@ -181,7 +181,7 @@ class _QuestionCardState extends ConsumerState<QuestionCard> {
                     OutlinedButton(
                       style: OutlinedButton.styleFrom(
                         minimumSize: const Size(64, 52),
-                        backgroundColor: Colors.white,
+                        backgroundColor: AppColors.white,
                       ),
                       onPressed: () => _answer(q, value: c.value),
                       child: Text(
@@ -201,7 +201,7 @@ class _QuestionCardState extends ConsumerState<QuestionCard> {
                   decoration: const InputDecoration(
                     counterText: '',
                     filled: true,
-                    fillColor: Colors.white,
+                    fillColor: AppColors.white,
                   ),
                 ),
               ),

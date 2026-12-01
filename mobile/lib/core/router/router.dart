@@ -18,6 +18,7 @@ import '../../features/settings/ui/settings_screen.dart';
 import '../../features/settings/ui/technical_screen.dart';
 import '../../features/today/ui/today_screen.dart';
 import '../auth/session.dart';
+import '../theme/brand.dart';
 import 'home_shell.dart';
 
 abstract final class Routes {
@@ -162,7 +163,9 @@ class LoadingScreen extends StatelessWidget {
   final String? message;
 
   @override
-  Widget build(BuildContext context) => Scaffold(
+  Widget build(BuildContext context) => message == null
+      ? const BrandSplash()
+      : Scaffold(
     body: Center(
       child: Column(
         mainAxisSize: MainAxisSize.min,

@@ -24,6 +24,6 @@ void main() {
   };
 
   runApp(
-    UncontrolledProviderScope(container: container, child: const CahierApp()),
+    UncontrolledProviderScope(container: container, child: const SellamApp()),
   );
 }

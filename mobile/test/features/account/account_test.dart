@@ -1,10 +1,10 @@
-import 'package:cahier_ventes/core/auth/token_store.dart';
-import 'package:cahier_ventes/core/backup/cahier_file.dart';
-import 'package:cahier_ventes/core/db/database.dart';
-import 'package:cahier_ventes/core/db/ledger_repository.dart';
-import 'package:cahier_ventes/core/format/fcfa.dart';
+import 'package:sellam_now/core/auth/token_store.dart';
+import 'package:sellam_now/core/backup/cahier_file.dart';
+import 'package:sellam_now/core/db/database.dart';
+import 'package:sellam_now/core/db/ledger_repository.dart';
+import 'package:sellam_now/core/format/fcfa.dart';
 import 'package:drift/native.dart';
-import 'package:cahier_ventes/core/providers.dart';
+import 'package:sellam_now/core/providers.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 

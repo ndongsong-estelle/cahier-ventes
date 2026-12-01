@@ -72,3 +72,7 @@ si l'audit montre qu'il s'adapte en moins d'un ticket, sinon retiré et noté.
 
 ## Prises en autonomie
 (date — ticket — décision — raison)
+- 2026-12-01 — S-00 — Suivi d'usage (télémétrie v4) retiré en S-14 — l'admin lit directement ventes et magasins ; l'adapter à chaque écran dépassait un ticket.
+- 2026-12-01 — S-01 — Polices : instances statiques (400/500/600, Bitter 600) tirées des fichiers variables Google Fonts — rendu fiable des graisses sur Android.
+- 2026-12-01 — S-01 — Icône et écran de démarrage générés en PNG dans android/ (sans flutter_launcher_icons) — pas d'accès à pub.dev en session ; remplaçables par le logo définitif sans code.
+- 2026-12-01 — S-01 — namespace Android renommé aussi (cm.ladons.sellamnow) ; « une partie » (orange en v4) devient violet-2, faute d'orange dans la charte.

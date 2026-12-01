@@ -187,7 +187,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
     await ref.read(urlOpenerProvider)(
       whatsAppUri(
         number,
-        "Bonjour, j'ai besoin d'aide avec le Cahier de ventes. Mon numéro : $phone",
+        "Bonjour, j'ai besoin d'aide avec Sellam Now. Mon numéro : $phone",
       ),
     );
   }
