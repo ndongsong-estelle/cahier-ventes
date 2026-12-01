@@ -65,7 +65,7 @@ class PendingOp {
     file: file,
     label: label,
     status: 'refused',
-    error: e.message ?? 'Refusée par le serveur.',
+    error: e.message ?? 'Refusée.',
     errorCode: e.code,
     errorData: e.data,
     createdAt: createdAt,

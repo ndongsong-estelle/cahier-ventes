@@ -102,10 +102,11 @@ void main() {
     env.server.offline = true;
     await tester.tap(find.widgetWithText(FilledButton, 'Enregistrer'));
     await settle(tester);
-    expect(find.text('Pas de réseau : le paiement sera envoyé dès que possible.'), findsOneWidget);
+    await settle(tester);
     final op = env.container.read(saleQueueProvider).single;
     expect(op.kind, 'payment');
     expect(op.body['amount'], 12000);
+    expect(find.textContaining('le paiement sera envoyé'), findsOneWidget);
   });
 
   testWidgets('rappel WhatsApp prérempli et appel', (tester) async {

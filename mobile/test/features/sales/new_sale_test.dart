@@ -176,8 +176,7 @@ void main() {
     expect(env.container.read(saleQueueProvider), isEmpty);
 
     // Revenir sur l'écran relance la file : rien n'est renvoyé.
-    await tester.pageBack();
-    await settle(tester);
+    await goBack(tester);
     expect(posts, 1);
   });
 
@@ -192,8 +191,7 @@ void main() {
     await tapText(tester, confirmLabel);
     expect(find.text('Il ne reste que 1 « Riz parfumé ».'), findsOneWidget);
     expect(env.container.read(saleQueueProvider), isEmpty);
-    await tester.pageBack();
-    await settle(tester);
+    await goBack(tester);
     expect(find.byKey(const Key('qty-riz')), findsOneWidget);
   });
 

@@ -18,7 +18,14 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart'
-    show AxisDirection, ButtonStyleButton, FlutterError, Scrollable, Size;
+    show
+        AxisDirection,
+        ButtonStyleButton,
+        FlutterError,
+        Navigator,
+        Scaffold,
+        Scrollable,
+        Size;
 
 typedef Handler = (int, Object) Function(RequestOptions r);
 
@@ -243,6 +250,13 @@ Map<String, dynamic> meJson({
   'needs_pin': needsPin,
 };
 
+/// Retour à l'écran précédent (le bouton retour de material_ui n'est pas reconnu par pageBack).
+Future<void> goBack(WidgetTester tester) async {
+  // Le Navigator de l'écran affiché (le dernier Scaffold construit), pas celui d'un onglet caché.
+  await Navigator.of(tester.element(find.byType(Scaffold).last)).maybePop();
+  await settle(tester);
+}
+
 /// Touche le dernier widget qui porte ce texte (après l'avoir fait défiler à l'écran).
 Future<void> tapText(WidgetTester tester, String text) async {
   await scrollTo(tester, text);
@@ -336,6 +350,15 @@ class FakeSharer implements Sharer {
 
   @override
   Future<void> shareFile(String path, {String? text}) async => files.add(path);
+
+  final pdfs = <(String, String?)>[];
+
+  @override
+  Future<void> sharePdf(
+    Uint8List pdf, {
+    required String name,
+    String? text,
+  }) async => pdfs.add((name, text));
 }
 
 class FakePicker implements CahierFilePicker {

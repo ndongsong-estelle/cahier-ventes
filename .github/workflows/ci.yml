@@ -63,7 +63,15 @@ jobs:
         # Un nouvel essai si le téléchargement de SQLite (GitHub) échoue de façon passagère.
         run: |
           flutter pub get && flutter analyze --no-fatal-infos
-          flutter test || { echo "::warning::Nouvel essai des tests"; sleep 20; flutter test; }
+          # Nouvel essai seulement si le téléchargement de SQLite a échoué (pas pour un vrai test rouge).
+          set +e
+          flutter test 2>&1 | tee /tmp/test.log; status=${PIPESTATUS[0]}
+          set -e
+          if [ "$status" != 0 ] && grep -q "pre-compiled SQLite" /tmp/test.log; then
+            echo "::warning::Nouvel essai des tests"; sleep 20; flutter test
+          else
+            exit "$status"
+          fi
       - name: Préparer la signature
         if: inputs.pilote
         env:
