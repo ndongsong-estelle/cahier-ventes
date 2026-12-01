@@ -14,6 +14,9 @@ import '../../features/debts/ui/person_screen.dart';
 import '../../features/more/more_screen.dart';
 import '../../features/products/ui/product_form_screen.dart';
 import '../../features/products/ui/products_screen.dart';
+import '../../features/sales/ui/checkout_screen.dart';
+import '../../features/sales/ui/new_sale_screen.dart';
+import '../../features/sales/ui/pending_screen.dart';
 import '../../features/receipt/ui/receipt_screen.dart';
 import '../../features/sale/ui/sale_detail_screen.dart';
 import '../../features/sell/ui/sell_screen.dart';
@@ -51,6 +54,9 @@ abstract final class Routes {
   static String person(String id) => '/personne/$id';
   static const newArticle = '/article/nouveau';
   static const newProduct = '/produit/nouveau';
+  static const newSale = '/vente-nouvelle';
+  static const checkout = '/vente-nouvelle/encaisser';
+  static const pending = '/en-attente';
   static String product(String id) => '/produit/$id';
   static String article(String id) => '/article/$id';
   static String receipt(String id) => '/vente/$id/recu';
@@ -135,6 +141,14 @@ GoRouter buildRouter({
           ),
         ],
       ),
+      GoRoute(
+        path: Routes.newSale,
+        builder: (_, _) => const NewSaleScreen(),
+        routes: [
+          GoRoute(path: 'encaisser', builder: (_, _) => const CheckoutScreen()),
+        ],
+      ),
+      GoRoute(path: Routes.pending, builder: (_, _) => const PendingScreen()),
       GoRoute(
         path: Routes.newProduct,
         builder: (_, _) => const ProductFormScreen(),

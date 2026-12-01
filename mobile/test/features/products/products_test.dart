@@ -222,11 +222,11 @@ void main() {
 
     await tapText(tester, adjustLabel);
     await tester.enterText(find.widgetWithText(TextField, 'Nouvelle quantité'), '7');
-    await tester.tap(find.widgetWithText(FilledButton, 'Enregistrer'));
+    await tester.tap(find.widgetWithText(FilledButton, 'Enregistrer').last);
     await settle(tester);
     expect(find.text('Indiquez le motif.'), findsOneWidget);
     await tester.enterText(find.widgetWithText(TextField, 'Motif'), 'Inventaire');
-    await tester.tap(find.widgetWithText(FilledButton, 'Enregistrer'));
+    await tester.tap(find.widgetWithText(FilledButton, 'Enregistrer').last);
     await settle(tester);
 
     expect(env.server.lastBody('POST /stock/movements'), {

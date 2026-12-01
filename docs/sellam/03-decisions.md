@@ -94,3 +94,7 @@ si l'audit montre qu'il s'adapte en moins d'un ticket, sinon retiré et noté.
 - 2026-12-01 — S-07 — Le client d'une vente à crédit peut être créé avec la vente (UUID de l'app) : une vente saisie hors ligne n'a pas besoin d'un aller-retour de plus.
 - 2026-12-01 — S-07 — La table customers est créée dès S-07 (vente à crédit) ; son API arrive en S-09. Le prix d'achat est déjà copié dans sale_items (utilisé en S-13).
 - 2026-12-01 — S-07 — Une date de vente envoyée dans le futur (horloge du téléphone) est ramenée à l'heure du serveur.
+- 2026-12-01 — S-08 — File « En attente d'envoi » gardée en JSON dans la table de réglages locale (le schéma Drift ne peut pas être régénéré dans cette session) ; envoyée dans l'ordre à l'ouverture de « Nouvelle vente », après chaque encaissement et par « Renvoyer maintenant » (pas de minuterie permanente).
+- 2026-12-01 — S-08 — Une vente refusée par le serveur au moment d'encaisser n'est pas gardée : le panier reste pour corriger. Une vente refusée plus tard (envoi différé) propose « Corriger la vente » (retour au panier) ou « Abandonner ».
+- 2026-12-01 — S-08 — Barre du bas des maquettes : bouton « + » central pour la nouvelle vente (onglets v4 Aujourd'hui / On me doit remplacés en S-10 et S-12).
+- 2026-12-01 — S-08 — Le montant reçu est prérempli avec le total ; « Rien pour l'instant » = vente à crédit (client obligatoire).
