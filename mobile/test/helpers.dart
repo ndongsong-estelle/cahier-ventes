@@ -6,6 +6,7 @@ import 'package:sellam_now/app.dart';
 import 'package:sellam_now/core/auth/token_store.dart';
 import 'package:sellam_now/core/backup/manual_backup.dart';
 import 'package:sellam_now/core/db/database.dart';
+import 'package:sellam_now/core/db/settings_store.dart';
 import 'package:sellam_now/core/providers.dart';
 import 'package:sellam_now/core/notifications/weekly_notification.dart';
 import 'package:sellam_now/core/sync/sync_runner.dart';
@@ -148,6 +149,10 @@ class TestEnv {
     await s.set('role', role);
     await s.set('permissions', (permissions ?? permissionsFor(role)).join(','));
   }
+
+  /// Stockage clé/valeur, utilisable avant le lancement de l'app.
+  SettingsStore settingsForTest() =>
+      ProviderContainer(overrides: overrides).read(settingsStoreProvider);
 
   /// URL ouvertes (WhatsApp, appel) à la place du vrai lanceur.
   final opened = <Uri>[];

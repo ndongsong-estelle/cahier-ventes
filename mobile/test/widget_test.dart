@@ -12,11 +12,13 @@ void main() {
     await env.pump(tester);
     expect(find.text("Aujourd'hui"), findsWidgets);
     expect(find.text('On me doit'), findsOneWidget);
-    expect(find.text('Mes articles'), findsOneWidget);
+    expect(find.text('Articles'), findsOneWidget);
 
-    await tester.tap(find.text('Mes articles'));
+    await tester.tap(find.text('Articles'));
     await settle(tester);
-    expect(find.text('Mes articles'), findsNWidgets(2));
+    expect(find.text('Mes articles'), findsOneWidget);
+    await tester.tap(find.text("Aujourd'hui").last);
+    await settle(tester);
 
     await tester.tap(find.byTooltip('Réglages'));
     await settle(tester);

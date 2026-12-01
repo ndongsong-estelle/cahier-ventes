@@ -27,7 +27,7 @@ void main() {
     final env = TestEnv();
     await env.loggedIn();
     await env.pump(tester);
-    await tester.tap(find.text('Mes articles'));
+    await tester.tap(find.text('Articles'));
     await settle(tester);
     await tester.tap(find.text("Aujourd'hui").last);
     await settle(tester);

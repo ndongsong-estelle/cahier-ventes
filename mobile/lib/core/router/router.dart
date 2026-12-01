@@ -8,11 +8,12 @@ import '../../features/account/ui/phone_screen.dart';
 import '../../features/account/ui/pin_login_screen.dart';
 import '../../features/account/ui/whatsapp_screen.dart';
 import '../../features/articles/ui/article_screen.dart';
-import '../../features/articles/ui/articles_screen.dart';
 import '../../features/bilan/ui/bilan_screen.dart';
 import '../../features/debts/ui/debts_screen.dart';
 import '../../features/debts/ui/person_screen.dart';
 import '../../features/more/more_screen.dart';
+import '../../features/products/ui/product_form_screen.dart';
+import '../../features/products/ui/products_screen.dart';
 import '../../features/receipt/ui/receipt_screen.dart';
 import '../../features/sale/ui/sale_detail_screen.dart';
 import '../../features/sell/ui/sell_screen.dart';
@@ -49,6 +50,8 @@ abstract final class Routes {
   static String editSale(String id) => '/vente/$id/modifier';
   static String person(String id) => '/personne/$id';
   static const newArticle = '/article/nouveau';
+  static const newProduct = '/produit/nouveau';
+  static String product(String id) => '/produit/$id';
   static String article(String id) => '/article/$id';
   static String receipt(String id) => '/vente/$id/recu';
 }
@@ -121,7 +124,7 @@ GoRouter buildRouter({
             routes: [
               GoRoute(
                 path: Routes.articles,
-                builder: (_, _) => const ArticlesScreen(),
+                builder: (_, _) => const ProductsScreen(),
               ),
             ],
           ),
@@ -131,6 +134,14 @@ GoRouter buildRouter({
             ],
           ),
         ],
+      ),
+      GoRoute(
+        path: Routes.newProduct,
+        builder: (_, _) => const ProductFormScreen(),
+      ),
+      GoRoute(
+        path: '/produit/:id',
+        builder: (_, s) => ProductFormScreen(productId: s.pathParameters['id']),
       ),
       GoRoute(path: Routes.store, builder: (_, _) => const StoreScreen()),
       GoRoute(path: Routes.members, builder: (_, _) => const MembersScreen()),

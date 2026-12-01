@@ -37,7 +37,7 @@ class HomeShell extends ConsumerWidget {
           NavigationDestination(
             icon: Icon(Icons.inventory_2_outlined, size: 30),
             selectedIcon: Icon(Icons.inventory_2, size: 30),
-            label: 'Mes articles',
+            label: 'Articles',
           ),
           NavigationDestination(
             icon: Icon(Icons.more_horiz, size: 30),

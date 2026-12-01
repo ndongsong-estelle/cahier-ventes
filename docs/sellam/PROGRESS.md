@@ -8,6 +8,7 @@
 | S-03 | Fait | store_invitations (7 jours), middleware store (magasin courant + permission), filtre global BelongsToStore, rôles OWNER/MANAGER/SELLER, modifier le magasin + logo privé (URL signée), collaborateurs, max_members ; 11 tests (isolation, droits par rôle) |
 | S-04 | Fait | Numéro +237 puis parcours selon /auth/config (WhatsApp avec attente du statut, SMS avec remplissage auto et renvoi, les deux avec repli, ou code secret + « Code oublié ? » vers l aide), code secret demandé une fois, onglet Plus : Mon magasin (infos, logo), Collaborateurs (inviter, rôle, retirer), Invitations ; widget tests avec API simulée |
 | S-05 | Fait | categories, products (UUID de l app, idempotent), stock_movements (journal immuable), 3 états (vide ≠ 0), ajustement avec motif, entrée/sortie, changement de mode historisé, alertes rupture/seuil, photo privée + URL signée, prix d achat réservé OWNER/MANAGER ; 12 tests |
+| S-06 | Fait | Onglet Articles : recherche (serveur), grille photo/initiales, prix, « Stock non suivi » / « Rupture » / « Stock faible », cache hors ligne ; formulaire court + « Plus de détails » repliable sans perte (catégorie, prix d achat selon rôle, référence, description, seuil) ; photo envoyée après création ; ajustements de stock ; 10 widget tests |
 
 ## Ce qui reste à faire pour Estha
 

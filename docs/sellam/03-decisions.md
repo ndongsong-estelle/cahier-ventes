@@ -87,3 +87,6 @@ si l'audit montre qu'il s'adapte en moins d'un ticket, sinon retiré et noté.
 - 2026-12-01 — S-04 — Attente WhatsApp : icône fixe plutôt qu'une animation sans fin ; le statut est relu toutes les 2 s pendant 10 min, puis « Recommencer ».
 - 2026-12-01 — S-04 — Un compte qui existe sans code secret (mode sans vérification) voit un bouton « Contacter l'aide » au lieu d'un écran de création.
 - 2026-12-01 — S-04 — Test des mots interdits adapté : le vocabulaire des maquettes (stock, remise, encaisser, crédit) est permis ; seuls les termes d'informaticien restent bannis.
+- 2026-12-01 — S-06 — Cache hors ligne des articles : dernière liste JSON dans la table de réglages locale (pas de nouvelles tables Drift pour un simple affichage).
+- 2026-12-01 — S-06 — Ajouter un article depuis l'écran Articles demande le réseau ; la file « En attente d'envoi » concerne les ventes et les articles créés pendant une vente (S-08).
+- 2026-12-01 — S-06 — Sur un article existant, la quantité ne se tape pas : on passe par « Ajouter du stock », « Ajuster le stock » (motif), « Suivre le stock », « Définir le stock à zéro » ou « Ne plus suivre le stock », tous journalisés.
