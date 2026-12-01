@@ -13,26 +13,28 @@ class MeController extends Controller
     {
         $user = $request->user();
 
-        return response()->json(['user' => $user->toApi(), 'must_change_pin' => $user->pin_is_temporary]);
+        return response()->json($user->meApi());
     }
 
     public function update(Request $request): JsonResponse
     {
-        $data = $request->validate(['shop_name' => 'required|string|min:2|max:60']);
+        $data = $request->validate(['name' => 'required|string|min:2|max:60']);
         $user = $request->user();
-        $user->update(['shop_name' => trim($data['shop_name'])]);
+        $user->update(['name' => trim($data['name'])]);
 
-        return response()->json(['user' => $user->toApi()]);
+        return response()->json($user->meApi());
     }
 
     public function destroy(Request $request): JsonResponse
     {
-        $data = $request->validate(['pin' => 'required|string|max:10']);
         $user = $request->user();
+        $data = $request->validate(['pin' => [$user->pin_hash === null ? 'nullable' : 'required', 'string', 'max:10']]);
 
-        $check = AuthController::checkPin($user, $data['pin']);
-        if ($check) {
-            return $check;
+        if ($user->pin_hash !== null) {
+            $check = AuthController::checkPin($user, (string) $data['pin']);
+            if ($check) {
+                return $check;
+            }
         }
         AccountDeleter::delete($user);
 

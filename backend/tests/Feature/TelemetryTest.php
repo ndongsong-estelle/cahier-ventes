@@ -13,7 +13,7 @@ function tracked(string $name, array $props = [], ?string $at = null, ?string $i
 }
 
 it('la liste blanche du serveur est exactement celle de docs/02', function () {
-    $doc = file_get_contents(base_path('../docs/02-technique.md'));
+    $doc = file_get_contents(base_path('../docs/archive-v4/02-technique.md'));
     preg_match('/Liste blanche[^\n]*\n(.*?)amount_bucket :/s', $doc, $m);
     preg_match_all('/([a-z_]+) \{/', $m[1], $names);
     expect(array_keys(config('telemetry.events')))->toEqualCanonicalizing($names[1]);

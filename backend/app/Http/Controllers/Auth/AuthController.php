@@ -3,38 +3,46 @@
 namespace App\Http\Controllers\Auth;
 
 use App\Http\Controllers\Controller;
+use App\Models\Store;
 use App\Models\User;
+use App\Services\AccountService;
 use App\Services\DeviceRegistrar;
 use App\Support\ApiError;
-use App\Support\OtpTicket;
 use App\Support\PhoneNumber;
+use App\Support\VerificationConfig;
 use App\Support\WeakPin;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 
 class AuthController extends Controller
 {
+    /** Mode sans vérification : le numéro a-t-il un compte, avec un code secret ? */
     public function check(Request $request): JsonResponse
     {
         $phone = $this->phone($request);
         if (! $phone) {
             return $this->invalidPhone();
         }
+        $user = User::where('phone', $phone)->first();
 
         return response()->json([
-            'exists' => User::where('phone', $phone)->exists(),
-            'otp_required' => (bool) config('pilote.otp_enabled'),
+            'exists' => $user !== null,
+            'has_pin' => $user?->pin_hash !== null,
+            'mode' => VerificationConfig::mode(),
         ]);
     }
 
+    /** Création de compte en mode sans vérification : numéro + code secret (03-decisions, Compte). */
     public function register(Request $request): JsonResponse
     {
+        if ($off = $this->verificationRequired()) {
+            return $off;
+        }
         $data = $request->validate([
             'phone' => 'required|string|max:20',
-            'shop_name' => 'required|string|min:2|max:60',
             'pin' => 'required|string',
-            'otp_ticket' => 'nullable|string',
         ] + DeviceRegistrar::rules());
 
         $phone = PhoneNumber::normalizeCameroon($data['phone']);
@@ -44,27 +52,26 @@ class AuthController extends Controller
         if (WeakPin::isWeak($data['pin'])) {
             return $this->weakPin();
         }
-        $otp = (bool) config('pilote.otp_enabled');
-        if ($otp && ! OtpTicket::isValidFor($data['otp_ticket'] ?? null, $phone)) {
-            return ApiError::make('otp_required', 'Le code reçu par SMS est nécessaire.', 422);
-        }
         if (User::where('phone', $phone)->exists()) {
             return ApiError::make('phone_taken', 'Ce numéro a déjà un compte. Connectez-vous.', 409);
         }
 
-        $user = User::create([
-            'phone' => $phone,
-            'shop_name' => trim($data['shop_name']),
-            'pin_hash' => Hash::make($data['pin']),
-            'phone_verified_at' => $otp ? now() : null,
-        ]);
+        $user = DB::transaction(function () use ($phone, $data) {
+            $user = User::create(['phone' => $phone, 'pin_hash' => Hash::make($data['pin'])]);
+            Store::createFor($user);
+
+            return $user;
+        });
         $token = DeviceRegistrar::login($user, $data['device']);
 
-        return response()->json(['token' => $token, 'user' => $user->toApi()], 201);
+        return response()->json(AccountService::payload($user, $token, true), 201);
     }
 
     public function login(Request $request): JsonResponse
     {
+        if ($off = $this->verificationRequired()) {
+            return $off;
+        }
         $data = $request->validate([
             'phone' => 'required|string|max:20',
             'pin' => 'required|string|max:10',
@@ -75,6 +82,9 @@ class AuthController extends Controller
         if (! $user) {
             return ApiError::make('unknown_phone', "Ce numéro n'a pas encore de compte.", 404);
         }
+        if ($user->pin_hash === null) {
+            return ApiError::make('no_pin', "Ce compte n'a pas de code secret. Contactez l'aide sur WhatsApp.", 409);
+        }
 
         $check = self::checkPin($user, $data['pin']);
         if ($check) {
@@ -83,43 +93,7 @@ class AuthController extends Controller
 
         $token = DeviceRegistrar::login($user, $data['device']);
 
-        return response()->json([
-            'token' => $token,
-            'user' => $user->toApi(),
-            'must_change_pin' => $user->pin_is_temporary,
-        ]);
-    }
-
-    public function resetPin(Request $request): JsonResponse
-    {
-        if (! config('pilote.otp_enabled')) {
-            return ApiError::make('otp_disabled', "Contactez l'aide sur WhatsApp pour recevoir un code provisoire.", 403);
-        }
-        $data = $request->validate([
-            'phone' => 'required|string|max:20',
-            'otp_ticket' => 'required|string',
-            'new_pin' => 'required|string',
-        ] + DeviceRegistrar::rules());
-
-        $phone = PhoneNumber::normalizeCameroon($data['phone']);
-        $user = $phone ? User::where('phone', $phone)->first() : null;
-        if (! $user || ! OtpTicket::isValidFor($data['otp_ticket'], $phone)) {
-            return ApiError::make('otp_required', 'Le code reçu par SMS est nécessaire.', 422);
-        }
-        if (WeakPin::isWeak($data['new_pin'])) {
-            return $this->weakPin();
-        }
-
-        $user->forceFill([
-            'pin_hash' => Hash::make($data['new_pin']),
-            'pin_is_temporary' => false,
-            'failed_pin_attempts' => 0,
-            'locked_until' => null,
-            'phone_verified_at' => $user->phone_verified_at ?? now(),
-        ])->save();
-        $token = DeviceRegistrar::login($user, $data['device']);
-
-        return response()->json(['token' => $token, 'user' => $user->toApi()]);
+        return response()->json(AccountService::payload($user, $token));
     }
 
     public function logout(Request $request): JsonResponse
@@ -131,15 +105,18 @@ class AuthController extends Controller
 
     public function changePin(Request $request): JsonResponse
     {
+        $user = $request->user();
+        // Premier code secret (passage en mode sans vérification) : pas de code actuel à donner.
         $data = $request->validate([
-            'current_pin' => 'required|string|max:10',
+            'current_pin' => [$user->pin_hash === null ? 'nullable' : 'required', 'string', 'max:10'],
             'new_pin' => 'required|string',
         ]);
-        $user = $request->user();
 
-        $check = self::checkPin($user, $data['current_pin']);
-        if ($check) {
-            return $check;
+        if ($user->pin_hash !== null) {
+            $check = self::checkPin($user, (string) $data['current_pin']);
+            if ($check) {
+                return $check;
+            }
         }
         if (WeakPin::isWeak($data['new_pin'])) {
             return $this->weakPin();
@@ -147,7 +124,7 @@ class AuthController extends Controller
 
         $user->forceFill(['pin_hash' => Hash::make($data['new_pin']), 'pin_is_temporary' => false])->save();
 
-        return response()->json(['user' => $user->toApi()]);
+        return response()->json($user->meApi());
     }
 
     /**
@@ -193,6 +170,12 @@ class AuthController extends Controller
             'message' => "Trop d'essais. Réessayez dans {$minutes} minutes.",
             'retry_after_minutes' => $minutes,
         ], 423);
+    }
+
+    private function verificationRequired(): ?JsonResponse
+    {
+        return VerificationConfig::unverifiedMode() ? null
+            : ApiError::make('verification_required', 'Vérifiez votre numéro pour continuer.', 403);
     }
 
     private function phone(Request $request): ?string

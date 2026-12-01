@@ -31,6 +31,8 @@ class AppServiceProvider extends ServiceProvider
             Limit::perHour(10)->by('ip:'.$request->ip()),
             Limit::perDay(500)->by('global-otp'),
         ]);
+        // L'app interroge le statut toutes les 2 s pendant 10 min au plus.
+        RateLimiter::for('otp-poll', fn (Request $request) => Limit::perMinute(60)->by('ip:'.$request->ip()));
         RateLimiter::for('otp-verify', fn (Request $request) => Limit::perMinute(10)->by($request->ip()));
     }
 }

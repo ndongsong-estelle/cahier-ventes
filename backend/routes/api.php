@@ -1,20 +1,26 @@
 <?php
 
 use App\Http\Controllers\Auth\AuthController;
-use App\Http\Controllers\Auth\OtpController;
+use App\Http\Controllers\Auth\VerificationController;
 use App\Http\Controllers\BackupController;
 use App\Http\Controllers\ConfigController;
 use App\Http\Controllers\MeController;
 use App\Http\Controllers\TelemetryController;
 use Illuminate\Support\Facades\Route;
 
+Route::get('auth/config', [VerificationController::class, 'config']);
+Route::get('auth/whatsapp/status/{id}', [VerificationController::class, 'whatsappStatus'])->middleware('throttle:otp-poll');
+Route::get('webhook/whatsapp', [VerificationController::class, 'webhookVerify']);
+Route::post('webhook/whatsapp', [VerificationController::class, 'webhook']);
+
 Route::middleware('throttle:public')->group(function () {
     Route::post('auth/check', [AuthController::class, 'check']);
     Route::post('auth/register', [AuthController::class, 'register']);
     Route::post('auth/login', [AuthController::class, 'login']);
-    Route::post('auth/pin/reset', [AuthController::class, 'resetPin']);
-    Route::post('auth/otp/send', [OtpController::class, 'send'])->middleware('throttle:otp-send');
-    Route::post('auth/otp/verify', [OtpController::class, 'verify'])->middleware('throttle:otp-verify');
+    Route::post('auth/whatsapp/init', [VerificationController::class, 'whatsappInit'])->middleware('throttle:otp-send');
+    Route::post('auth/whatsapp/simulate', [VerificationController::class, 'simulate']);
+    Route::post('auth/sms/send', [VerificationController::class, 'smsSend'])->middleware('throttle:otp-send');
+    Route::post('auth/sms/verify', [VerificationController::class, 'smsVerify'])->middleware('throttle:otp-verify');
 });
 
 Route::middleware(['auth:sanctum', 'touch.device', 'throttle:user'])->group(function () {

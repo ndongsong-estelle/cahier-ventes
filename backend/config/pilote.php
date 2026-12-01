@@ -1,8 +1,6 @@
 <?php
 
 return [
-    'otp_enabled' => (bool) env('OTP_ENABLED', false),
-    'otp_ticket_ttl' => 600,
 
     'pin_max_attempts' => 5,
     'pin_lock_minutes' => 15,

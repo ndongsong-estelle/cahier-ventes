@@ -76,3 +76,6 @@ si l'audit montre qu'il s'adapte en moins d'un ticket, sinon retiré et noté.
 - 2026-12-01 — S-01 — Polices : instances statiques (400/500/600, Bitter 600) tirées des fichiers variables Google Fonts — rendu fiable des graisses sur Android.
 - 2026-12-01 — S-01 — Icône et écran de démarrage générés en PNG dans android/ (sans flutter_launcher_icons) — pas d'accès à pub.dev en session ; remplaçables par le logo définitif sans code.
 - 2026-12-01 — S-01 — namespace Android renommé aussi (cm.ladons.sellamnow) ; « une partie » (orange en v4) devient violet-2, faute d'orange dans la charte.
+- 2026-12-01 — S-02 — Le statut WhatsApp vérifié remet la session une seule fois (la demande passe à "used") ; le lien wa.me contient le code, c'est l'expéditeur vérifié par Meta qui prouve le numéro.
+- 2026-12-01 — S-02 — Anciennes routes /auth/otp/* et /auth/pin/reset retirées (remplacées par /auth/sms/* et le code provisoire du support) ; users.shop_name gardé nullable jusqu'à S-14.
+- 2026-12-01 — S-02 — Mode sans vérification : création de compte = numéro + code secret seulement ; le nom du magasin se change ensuite (pas de formulaire long).

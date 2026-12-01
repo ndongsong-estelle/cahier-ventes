@@ -15,7 +15,7 @@ void main() {
   driftRuntimeOptions.dontWarnAboutMultipleDatabases = true;
 
   test('liste blanche de l app = celle de docs/02', () {
-    final doc = File('../docs/02-technique.md').readAsStringSync();
+    final doc = File('../docs/archive-v4/02-technique.md').readAsStringSync();
     final block = RegExp(r'Liste blanche[^\n]*\n([\s\S]*?)amount_bucket :')
         .firstMatch(doc)!
         .group(1)!;

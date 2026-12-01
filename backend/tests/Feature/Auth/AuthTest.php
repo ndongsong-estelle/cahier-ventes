@@ -1,9 +1,10 @@
 <?php
 
 use App\Models\Device;
+use App\Models\Setting;
+use App\Models\Store;
 use App\Models\User;
-use App\Sms\SmsSender;
-use App\Support\OtpTicket;
+use App\Services\DeviceRegistrar;
 use Illuminate\Support\Facades\Storage;
 use Laravel\Sanctum\PersonalAccessToken;
 
@@ -11,22 +12,25 @@ function registerPayload(array $over = []): array
 {
     return array_merge([
         'phone' => '6 90 12 34 56',
-        'shop_name' => 'Chez Maman Brigitte',
         'pin' => '4826',
         'device' => device(),
     ], $over);
 }
 
-it('crée un compte avec un numéro normalisé', function () {
+it('mode sans vérification : crée le compte, "Mon magasin" et le rôle OWNER', function () {
     $res = $this->postJson('/api/auth/register', registerPayload())
         ->assertCreated()
-        ->assertJsonStructure(['token', 'user' => ['id', 'phone', 'shop_name'], 'server_time']);
+        ->assertJsonStructure(['token', 'user' => ['id', 'phone'], 'store' => ['id', 'name'], 'role', 'server_time']);
 
     expect($res->json('user.phone'))->toBe('+237690123456')
-        ->and($res->json('user'))->not->toHaveKey('pin_hash');
+        ->and($res->json('user'))->not->toHaveKey('pin_hash')
+        ->and($res->json('user.phone_verified'))->toBeFalse();
     expect(Device::count())->toBe(1);
     $this->withToken($res->json('token'))->getJson('/api/me')->assertOk()
-        ->assertJsonPath('user.shop_name', 'Chez Maman Brigitte');
+        ->assertJsonPath('store.name', 'Mon magasin')
+        ->assertJsonPath('store.plan', 'essai')
+        ->assertJsonPath('role', 'OWNER');
+    expect(Store::first()->plan_expires_at->diffInDays(now(), true))->toBeGreaterThan(29);
 });
 
 it('accepte une version Android trop longue et la coupe', function () {
@@ -44,9 +48,9 @@ it('refuse un code faible et un numéro déjà pris', function () {
         ->assertStatus(409)->assertJsonPath('code', 'phone_taken');
 });
 
-it('dit si le numéro existe et si le SMS est exigé', function () {
+it('dit si le numéro existe et dans quel mode on est', function () {
     $this->postJson('/api/auth/check', ['phone' => '690123456'])
-        ->assertOk()->assertJson(['exists' => false, 'otp_required' => false]);
+        ->assertOk()->assertJson(['exists' => false, 'has_pin' => false, 'mode' => 'none']);
     $this->postJson('/api/auth/register', registerPayload());
     $this->postJson('/api/auth/check', ['phone' => '+237 690 12 34 56'])
         ->assertJson(['exists' => true]);
@@ -59,7 +63,7 @@ it('se connecte et révoque le token de l’ancien téléphone', function () {
     $res = $this->postJson('/api/auth/login', ['phone' => '690123456', 'pin' => '4826', 'device' => device()])
         ->assertOk()->assertJson(['must_change_pin' => false]);
 
-    expect(PersonalAccessToken::count())->toBe(1);
+    expect(PersonalAccessToken::count())->toBe(1)->and(Store::count())->toBe(1);
     $this->app['auth']->forgetGuards();
     $this->withToken($first)->getJson('/api/me')->assertUnauthorized();
     $this->app['auth']->forgetGuards();
@@ -81,47 +85,37 @@ it('verrouille 15 minutes après 5 mauvais codes', function () {
     $this->postJson('/api/auth/login', ['pin' => '4826'] + $bad)->assertOk();
 });
 
-it("n'exige le SMS que si OTP_ENABLED", function () {
-    config(['pilote.otp_enabled' => true]);
-    $this->postJson('/api/auth/check', ['phone' => '690123456'])->assertJson(['otp_required' => true]);
-    $this->postJson('/api/auth/register', registerPayload())
-        ->assertStatus(422)->assertJsonPath('code', 'otp_required');
-    $this->postJson('/api/auth/register', registerPayload(['otp_ticket' => OtpTicket::issue('+237699999999')]))
-        ->assertStatus(422);
-    $this->postJson('/api/auth/register', registerPayload(['otp_ticket' => OtpTicket::issue('+237690123456')]))
-        ->assertCreated();
-    expect(User::first()->phone_verified_at)->not->toBeNull();
+it('refuse création et connexion par code secret quand un canal de vérification est actif', function () {
+    $this->postJson('/api/auth/register', registerPayload())->assertCreated();
+    Setting::put('sms_enabled', true);
+    $this->postJson('/api/auth/register', registerPayload(['phone' => '690000001']))
+        ->assertStatus(403)->assertJsonPath('code', 'verification_required');
+    $this->postJson('/api/auth/login', ['phone' => '690123456', 'pin' => '4826', 'device' => device()])
+        ->assertStatus(403);
 });
 
-it('envoie et vérifie un code SMS (driver log) puis remet un code secret', function () {
-    config(['pilote.otp_enabled' => true]);
-    $this->postJson('/api/auth/register', registerPayload(['otp_ticket' => OtpTicket::issue('+237690123456')]));
+it('mode sans vérification : un compte sans code secret choisit son code une fois', function () {
+    $user = User::factory()->create(['pin_hash' => null]);
+    Store::createFor($user);
+    $token = DeviceRegistrar::login($user, device());
 
-    $sent = null;
-    $this->mock(SmsSender::class, function ($mock) use (&$sent) {
-        $mock->shouldReceive('send')->once()->andReturnUsing(function ($to, $msg) use (&$sent) {
-            preg_match('/(\d{6})/', $msg, $m);
-            $sent = $m[1];
-        });
-    });
-    $this->postJson('/api/auth/otp/send', ['phone' => '690123456'])->assertOk();
-    $ticket = $this->postJson('/api/auth/otp/verify', ['phone' => '690123456', 'code' => $sent])
-        ->assertOk()->json('otp_ticket');
+    $this->withToken($token)->getJson('/api/me')->assertJsonPath('needs_pin', true);
+    $this->withToken($token)->postJson('/api/auth/pin', ['new_pin' => '7391'])->assertOk()
+        ->assertJsonPath('needs_pin', false);
 
-    $this->postJson('/api/auth/pin/reset', [
-        'phone' => '690123456', 'otp_ticket' => $ticket, 'new_pin' => '7391', 'device' => device(),
-    ])->assertOk();
-    $this->postJson('/api/auth/login', ['phone' => '690123456', 'pin' => '7391', 'device' => device()])->assertOk();
+    // Sur un nouvel appareil sans code : passer par le support.
+    $other = User::factory()->create(['pin_hash' => null]);
+    $this->postJson('/api/auth/login', ['phone' => $other->phone, 'pin' => '7391', 'device' => device()])
+        ->assertStatus(409)->assertJsonPath('code', 'no_pin');
 });
 
-it('refuse le SMS et la remise du code quand OTP est désactivé', function () {
-    $this->postJson('/api/auth/otp/send', ['phone' => '690123456'])->assertNotFound();
-    $this->postJson('/api/auth/pin/reset', [
-        'phone' => '690123456', 'otp_ticket' => 'x', 'new_pin' => '7391', 'device' => device(),
-    ])->assertForbidden();
+it('le nom de l’utilisateur se modifie', function () {
+    [, $token] = account();
+    $this->withToken($token)->patchJson('/api/me', ['name' => 'Brigitte'])
+        ->assertOk()->assertJsonPath('user.name', 'Brigitte');
 });
 
-it('change le code secret et le nom de la boutique', function () {
+it('change le code secret', function () {
     [$user, $token] = account();
     $this->withToken($token)->postJson('/api/auth/pin', ['current_pin' => '4826', 'new_pin' => '1111'])
         ->assertStatus(422);
@@ -129,8 +123,6 @@ it('change le code secret et le nom de la boutique', function () {
         ->assertStatus(422)->assertJsonPath('code', 'wrong_pin');
     $this->withToken($token)->postJson('/api/auth/pin', ['current_pin' => '4826', 'new_pin' => '7391'])
         ->assertOk();
-    $this->withToken($token)->patchJson('/api/me', ['shop_name' => 'Nouvelle boutique'])
-        ->assertJsonPath('user.shop_name', 'Nouvelle boutique');
 });
 
 it('se déconnecte', function () {

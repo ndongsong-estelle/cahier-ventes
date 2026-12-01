@@ -45,7 +45,10 @@ class BrandSplash extends StatelessWidget {
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          BrandWordmark(),
+          Padding(
+            padding: EdgeInsets.symmetric(horizontal: 24),
+            child: FittedBox(fit: BoxFit.scaleDown, child: BrandWordmark()),
+          ),
           SizedBox(height: 12),
           Text(
             'par Ladons',
