@@ -11,12 +11,14 @@ import '../../../core/theme/app_theme.dart';
 import '../../account/account_flow.dart' show messageFor;
 import '../../account/ui/widgets.dart';
 import '../../sales/ui/checkout_screen.dart' show methods;
+import '../../sales/sale_queue.dart';
 import '../customers_api.dart';
 import 'common.dart';
 
 const payDebtLabel = 'Enregistrer un paiement';
 const remindLabel = 'Rappel WhatsApp';
 const callLabel = 'Appeler';
+const pendingPaymentText = 'Un paiement attend le réseau : il partira tout seul.';
 
 String statusLabel(String s) => switch (s) {
   'PAID' => 'Payée',
@@ -35,6 +37,10 @@ class CustomerScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final card = ref.watch(customerCardProvider(customerId));
     final s = ref.watch(sessionProvider);
+    final waiting = ref
+        .watch(saleQueueProvider)
+        .where((o) => o.path == '/customers/$customerId/payments' && !o.refused)
+        .length;
     return Scaffold(
       appBar: AppBar(
         title: const Text('Client'),
@@ -53,7 +59,17 @@ class CustomerScreen extends ConsumerWidget {
             ),
         ],
       ),
-      body: card.when(
+      body: Column(
+        children: [
+          if (waiting > 0)
+            Material(
+              color: AppColors.tint,
+              child: ListTile(
+                leading: const Icon(Icons.cloud_upload_outlined, color: AppColors.violet),
+                title: Text(waiting == 1 ? pendingPaymentText : '$waiting paiements en attente d’envoi.'),
+              ),
+            ),
+          Expanded(child: card.when(
         loading: () => const Center(child: CircularProgressIndicator()),
         error: (e, _) => Padding(
           padding: const EdgeInsets.all(24),
@@ -157,6 +173,8 @@ class CustomerScreen extends ConsumerWidget {
             ],
           );
         },
+      )),
+        ],
       ),
     );
   }

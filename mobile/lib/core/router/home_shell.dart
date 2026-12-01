@@ -16,7 +16,7 @@ class _Tab {
 }
 
 const _tabs = [
-  _Tab(Icons.today_outlined, Icons.today, "Aujourd'hui", 'today'),
+  _Tab(Icons.home_outlined, Icons.home, 'Accueil', 'today'),
   _Tab(Icons.inventory_2_outlined, Icons.inventory_2, 'Articles', 'articles'),
   _Tab(Icons.people_outline, Icons.people, 'Clients', 'debts'),
   _Tab(Icons.more_horiz, Icons.more_horiz, 'Plus', 'more'),

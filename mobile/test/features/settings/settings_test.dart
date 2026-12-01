@@ -13,8 +13,9 @@ Future<TestEnv> openSettings(WidgetTester tester, {TestEnv? env}) async {
   env ??= TestEnv();
   await env.loggedIn();
   await env.pump(tester);
-  await tester.tap(find.byTooltip('Réglages'));
+  await tester.tap(find.text('Plus'));
   await settle(tester);
+  await tapText(tester, 'Réglages');
   return env;
 }
 

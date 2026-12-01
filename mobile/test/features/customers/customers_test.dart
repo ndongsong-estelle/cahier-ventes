@@ -106,7 +106,7 @@ void main() {
     final op = env.container.read(saleQueueProvider).single;
     expect(op.kind, 'payment');
     expect(op.body['amount'], 12000);
-    expect(find.textContaining('le paiement sera envoyé'), findsOneWidget);
+    expect(find.text(pendingPaymentText), findsOneWidget);
   });
 
   testWidgets('rappel WhatsApp prérempli et appel', (tester) async {

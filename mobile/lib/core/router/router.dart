@@ -13,6 +13,7 @@ import '../../features/debts/ui/person_screen.dart';
 import '../../features/customers/ui/customer_screen.dart';
 import '../../features/customers/ui/customers_screen.dart';
 import '../../features/customers/ui/debts_list_screen.dart';
+import '../../features/home/home_screen.dart';
 import '../../features/more/more_screen.dart';
 import '../../features/products/ui/product_form_screen.dart';
 import '../../features/products/ui/products_screen.dart';
@@ -28,7 +29,6 @@ import '../../features/store/ui/invitations_screen.dart';
 import '../../features/store/ui/members_screen.dart';
 import '../../features/store/ui/store_screen.dart';
 import '../../features/settings/ui/technical_screen.dart';
-import '../../features/today/ui/today_screen.dart';
 import '../auth/session.dart';
 import '../theme/brand.dart';
 import 'home_shell.dart';
@@ -120,7 +120,7 @@ GoRouter buildRouter({
             routes: [
               GoRoute(
                 path: Routes.today,
-                builder: (_, _) => const TodayScreen(),
+                builder: (_, _) => const HomeScreen(),
               ),
             ],
           ),

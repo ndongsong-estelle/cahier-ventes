@@ -106,3 +106,6 @@ si l'audit montre qu'il s'adapte en moins d'un ticket, sinon retiré et noté.
 - 2026-12-01 — S-10 — « Envoyer un rappel » (écran Dettes) ouvre la liste des clients endettés qui ont un numéro ; le rappel part sur WhatsApp avec le montant et le nom du magasin.
 - 2026-12-01 — S-11 — Reçu PDF généré par un petit écrivain PDF maison (app/Pdf/SimplePdf, polices standard, accents WinAnsi, logo JPEG) au lieu de dompdf : Packagist est inaccessible depuis la session, donc impossible d'ajouter la dépendance. Remplaçable par dompdf sans toucher à l'API.
 - 2026-12-01 — S-11 — Pas de table invoices : le reçu est produit à la volée depuis la vente (numéro R-000125 porté par la vente) ; un logo PNG n'apparaît pas sur le reçu (JPEG seulement).
+- 2026-12-01 — S-12 — L'Accueil remplace l'écran v4 « Aujourd'hui » sur le premier onglet ; les tests des écrans v4 devenus inaccessibles (Aujourd'hui, Bilan, J'ai vendu, détail v4, reçu image, suivi d'usage) sont retirés, leur code part en S-14.
+- 2026-12-01 — S-12 — Périodes du tableau de bord calculées à l'heure de Douala (Africa/Douala) ; semaine du lundi au dimanche ; tendance = comparaison avec la période précédente de même durée (le mois précédent pour « Mois »).
+- 2026-12-01 — S-12 — Encaissé = paiements reçus sur la période moins remboursements ; dettes = soldes restants à ce jour (pas limités à la période).
