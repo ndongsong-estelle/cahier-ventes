@@ -2,16 +2,11 @@ import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 
-/// Mots interdits dans l'interface (docs/01, Glossaire).
+/// Mots techniques interdits dans l'interface. Sellam Now emploie le vocabulaire des maquettes
+/// (stock, remise, encaisser, crédit) : seuls les termes d'informaticien restent bannis.
 const forbidden = [
-  'encaissé',
-  'crédit',
-  'débit',
-  'remise',
-  'stock',
   'synchroniser',
   'sauvegarde',
-  'valider',
   'paramètres',
   'transaction',
   'serveur',

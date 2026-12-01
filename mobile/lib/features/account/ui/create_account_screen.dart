@@ -97,7 +97,7 @@ class _CreateAccountScreenState extends ConsumerState<CreateAccountScreen> {
           if (_error != null) Notice(_error!),
           const SizedBox(height: 16),
           const Text(
-            'Vos articles, ventes et clients sont gardés sur nos serveurs pour que vous ne perdiez rien '
+            'Vos articles, ventes et clients sont gardés en sécurité : vous ne perdez rien '
             'si vous changez de téléphone.',
             style: TextStyle(
               fontSize: AppSizes.bodyText,

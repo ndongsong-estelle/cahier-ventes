@@ -18,7 +18,7 @@ class MoreScreen extends ConsumerWidget {
       builder: (context) => AlertDialog(
         title: const Text('Se déconnecter ?'),
         content: const Text(
-          'Vos données restent sur le serveur. Vous pourrez revenir avec votre numéro.',
+          'Rien n’est perdu : vous pourrez revenir avec votre numéro.',
         ),
         actions: [
           TextButton(

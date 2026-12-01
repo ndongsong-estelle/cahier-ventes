@@ -18,9 +18,10 @@ class OtpScreen extends ConsumerStatefulWidget {
   ConsumerState<OtpScreen> createState() => _OtpScreenState();
 }
 
-class _OtpScreenState extends ConsumerState<OtpScreen> with CodeAutoFill {
+class _OtpScreenState extends ConsumerState<OtpScreen> {
   final _code = TextEditingController();
   Timer? _timer;
+  StreamSubscription<String>? _autofill;
   int _wait = 60;
   String? _id;
   bool _busy = false;
@@ -30,19 +31,23 @@ class _OtpScreenState extends ConsumerState<OtpScreen> with CodeAutoFill {
   @override
   void initState() {
     super.initState();
-    try {
-      listenForCode();
-    } catch (_) {
-      // Remplissage automatique indisponible : saisie à la main.
-    }
+    _listenForSms();
     Future.microtask(_send);
   }
 
-  @override
-  void codeUpdated() {
-    if (code != null && code!.length == 6) {
-      _code.text = code!;
-      _verify();
+  /// Remplissage automatique (SMS Retriever). Indisponible (tests, vieux téléphone) : saisie à la main.
+  void _listenForSms() {
+    try {
+      final autofill = SmsAutoFill();
+      _autofill = autofill.code.listen((code) {
+        if (code.length == 6 && mounted) {
+          _code.text = code;
+          _verify();
+        }
+      });
+      unawaited(autofill.listenForCode().catchError((Object _) {}));
+    } catch (_) {
+      _autofill = null;
     }
   }
 
@@ -59,8 +64,9 @@ class _OtpScreenState extends ConsumerState<OtpScreen> with CodeAutoFill {
   void dispose() {
     _timer?.cancel();
     _code.dispose();
+    _autofill?.cancel();
     try {
-      cancel();
+      unawaited(SmsAutoFill().unregisterListener().catchError((Object _) {}));
     } catch (_) {}
     super.dispose();
   }
