@@ -1,5 +1,6 @@
 import 'package:sellam_now/core/auth/token_store.dart';
 import 'package:sellam_now/core/providers.dart';
+import 'package:sellam_now/features/account/account_flow.dart' show serverDownMessage;
 import 'package:sellam_now/features/account/ui/phone_screen.dart';
 import 'package:sellam_now/features/account/ui/pin_login_screen.dart';
 import 'package:sellam_now/features/account/ui/whatsapp_screen.dart';
@@ -342,5 +343,16 @@ void main() {
     expect(await tester.runAsync(() => settings.get('user_id')), '5');
     expect(await tester.runAsync(() => settings.get('role')), 'OWNER');
     expect(await tester.runAsync(() => settings.get('device_id')), deviceBefore);
+  });
+
+  testWidgets('panne du serveur : message simple, jamais de SQL', (tester) async {
+    final env = TestEnv();
+    env.server.on('GET /auth/config', (_) => (500, {
+      'message': 'SQLSTATE[HY000]: General error: 1 no such table: settings',
+    }));
+    await env.pump(tester);
+    await enterPhone(tester);
+    expect(find.text(serverDownMessage), findsOneWidget);
+    expect(find.textContaining('SQLSTATE'), findsNothing);
   });
 }

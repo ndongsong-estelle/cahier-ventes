@@ -6,6 +6,8 @@ use App\Models\Store;
 use App\Models\User;
 use App\Services\WhatsAppWebhook;
 use App\Sms\SmsSender;
+use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\Schema;
 
 beforeEach(function () {
     config(['otp.whatsapp.app_secret' => 'secret-meta', 'otp.whatsapp.verify_token' => 'verif-token']);
@@ -219,4 +221,11 @@ it('couper un canal : la demande en cours reste valable jusqu’à son expiratio
     metaWebhook($this, WhatsAppWebhook::fakePayload('+237690123456', "SELLAM-$code"));
     $this->getJson("/api/auth/whatsapp/status/$id")->assertJson(['status' => 'verified']);
     $this->postJson('/api/auth/whatsapp/init', ['phone' => '690123456', 'device' => device()])->assertForbidden();
+});
+
+it('table settings absente : /auth/config répond avec les valeurs du .env', function () {
+    Schema::drop('settings');
+    Cache::flush();
+    config(['otp.whatsapp_enabled' => false, 'otp.sms_enabled' => true]);
+    $this->getJson('/api/auth/config')->assertOk()->assertJson(['mode' => 'sms']);
 });

@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\Cache;
 
 /** Réglages modifiables à chaud depuis /admin (cache 60 s). */
@@ -18,7 +19,14 @@ class Setting extends Model
 
     public static function get(string $key, mixed $default = null): mixed
     {
-        $value = Cache::remember("setting:$key", 60, fn () => static::find($key)?->value ?? '__none__');
+        try {
+            $value = Cache::remember("setting:$key", 60, fn () => static::find($key)?->value ?? '__none__');
+        } catch (QueryException $e) {
+            // Table absente (migrations pas encore lancées) : on garde les valeurs du .env et on le signale.
+            report($e);
+
+            return $default;
+        }
 
         return $value === '__none__' ? $default : $value;
     }

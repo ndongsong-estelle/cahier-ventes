@@ -56,9 +56,14 @@ String? normalizePhone(String raw) {
 const noNetworkMessage =
     'Il faut internet pour ouvrir votre compte. Réessayez quand vous avez du réseau.';
 
+const serverDownMessage =
+    'Le service est momentanément indisponible. Réessayez dans un instant.';
+
 /// Phrase courte à montrer pour une erreur d'API.
 String messageFor(ApiException e) {
   if (e.isNetwork) return noNetworkMessage;
+  // Panne du serveur : jamais de message technique (SQL, trace) devant le commerçant.
+  if ((e.status ?? 0) >= 500) return serverDownMessage;
   return switch (e.code) {
     'weak_pin' => 'Choisissez un code plus difficile à deviner.',
     'wrong_pin' => "Ce n'est pas le bon code secret.",
