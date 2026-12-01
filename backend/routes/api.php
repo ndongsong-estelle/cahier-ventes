@@ -7,6 +7,8 @@ use App\Http\Controllers\ConfigController;
 use App\Http\Controllers\InvitationController;
 use App\Http\Controllers\MeController;
 use App\Http\Controllers\MediaController;
+use App\Http\Controllers\ProductController;
+use App\Http\Controllers\StockController;
 use App\Http\Controllers\StoreController;
 use App\Http\Controllers\TelemetryController;
 use Illuminate\Support\Facades\Route;
@@ -53,6 +55,24 @@ Route::middleware(['auth:sanctum', 'touch.device', 'throttle:user'])->group(func
         Route::delete('stores/current/invitations/{id}', [StoreController::class, 'cancelInvitation']);
         Route::put('stores/current/members/{userId}', [StoreController::class, 'updateMember']);
         Route::delete('stores/current/members/{userId}', [StoreController::class, 'removeMember']);
+    });
+
+    Route::middleware('store:products.view')->group(function () {
+        Route::get('products', [ProductController::class, 'index']);
+        Route::get('products/{id}', [ProductController::class, 'show']);
+        Route::get('categories', [ProductController::class, 'categories']);
+    });
+    Route::middleware('store:products.create')->group(function () {
+        Route::post('products', [ProductController::class, 'store']);
+        Route::post('products/{id}/photo', [ProductController::class, 'photo']);
+    });
+    Route::middleware('store:products.update')->group(function () {
+        Route::put('products/{id}', [ProductController::class, 'update']);
+        Route::delete('products/{id}', [ProductController::class, 'archive']);
+    });
+    Route::middleware('store:stock.adjust')->group(function () {
+        Route::get('stock/movements', [StockController::class, 'index']);
+        Route::post('stock/movements', [StockController::class, 'store']);
     });
 
     Route::post('events', [TelemetryController::class, 'events']);
