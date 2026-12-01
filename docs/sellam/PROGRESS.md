@@ -11,6 +11,7 @@
 | S-06 | Fait | Onglet Articles : recherche (serveur), grille photo/initiales, prix, « Stock non suivi » / « Rupture » / « Stock faible », cache hors ligne ; formulaire court + « Plus de détails » repliable sans perte (catégorie, prix d achat selon rôle, référence, description, seuil) ; photo envoyée après création ; ajustements de stock ; 10 widget tests |
 | S-07 | Fait | customers, sales (numéro R-000001 par magasin), sale_items (prix et prix d achat copiés), payments (remboursement = ligne négative) ; remise fixe/% arrondie, client obligatoire s il reste, transaction, décrément unique, blocage au-delà du stock, idempotence ventes et paiements, annulation avec motif + stock restauré + remboursement ; SELLER ne voit que ses ventes ; 9 tests. (Une partie du code serveur est partie par erreur dans le commit S-06.) |
 | S-08 | Fait | Nouvelle vente : recherche (correspondances d abord), panier +/−, blocage au stock disponible avec « Corriger le stock », création d article en fenêtre (panier intact), remise fixe/% , Encaisser (montant reçu, monnaie, moyen, client obligatoire si reste, nouveau client), file « En attente d envoi » (UUID, envoi unique, Refusée + Corriger/Abandonner), « + » central ; 8 widget tests |
+| S-09 | Fait | /customers (recherche, création idempotente, modification), fiche (achats, paiements, solde calculé), /balance, paiement de dette réparti du plus ancien au plus récent et refusé au-delà du solde, remboursement (ligne négative), /debts (toutes/en cours/régularisées, total dû) ; 7 tests |
 
 ## Ce qui reste à faire pour Estha
 

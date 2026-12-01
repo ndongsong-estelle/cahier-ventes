@@ -113,6 +113,7 @@ class SaleService
                 'discount' => $discount,
                 'net' => $net,
                 'status' => Sale::statusFor($net, $paid),
+                'credit' => $net - $paid > 0,
                 'sold_at' => $soldAt,
             ]);
             $sale->items()->createMany($lines);
@@ -189,6 +190,37 @@ class SaleService
                 'amount' => $data['amount'],
                 'method' => $data['method'],
                 'group_id' => $data['group_id'] ?? null,
+                'user_id' => $userId,
+                'paid_at' => now(),
+            ]);
+            $sale->refreshStatus();
+
+            return $payment;
+        });
+    }
+
+    /** Remboursement d'un paiement (correction ou retour d'argent) : ligne négative, jamais plus que le payé. */
+    public static function refund(Sale $sale, int $userId, array $data): Payment|JsonResponse
+    {
+        return DB::transaction(function () use ($sale, $userId, $data) {
+            $sale = Sale::lockForUpdate()->findOrFail($sale->id);
+            $paid = $sale->paid();
+            if ($data['amount'] > $paid) {
+                return response()->json([
+                    'code' => 'amount_too_big',
+                    'message' => 'Au plus '.number_format($paid, 0, ',', ' ').' FCFA ont été payés.',
+                    'max' => $paid,
+                ], 422);
+            }
+            $payment = Payment::create([
+                'id' => $data['id'],
+                'store_id' => $sale->store_id,
+                'sale_id' => $sale->id,
+                'customer_id' => $sale->customer_id,
+                'amount' => -$data['amount'],
+                'method' => $data['method'],
+                'kind' => 'refund',
+                'reason' => $data['reason'],
                 'user_id' => $userId,
                 'paid_at' => now(),
             ]);

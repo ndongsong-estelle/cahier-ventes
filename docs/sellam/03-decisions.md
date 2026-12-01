@@ -98,3 +98,6 @@ si l'audit montre qu'il s'adapte en moins d'un ticket, sinon retiré et noté.
 - 2026-12-01 — S-08 — Une vente refusée par le serveur au moment d'encaisser n'est pas gardée : le panier reste pour corriger. Une vente refusée plus tard (envoi différé) propose « Corriger la vente » (retour au panier) ou « Abandonner ».
 - 2026-12-01 — S-08 — Barre du bas des maquettes : bouton « + » central pour la nouvelle vente (onglets v4 Aujourd'hui / On me doit remplacés en S-10 et S-12).
 - 2026-12-01 — S-08 — Le montant reçu est prérempli avec le total ; « Rien pour l'instant » = vente à crédit (client obligatoire).
+- 2026-12-01 — S-09 — Dettes « régularisées » = clients ayant eu une vente à crédit (reste > 0 à la création, colonne sales.credit) et dont le solde est revenu à 0.
+- 2026-12-01 — S-09 — Remboursement = POST /sales/{id}/refunds (OWNER/MANAGER, motif obligatoire) : ligne négative, au plus le montant payé ; le reste à payer de la vente remonte d'autant.
+- 2026-12-01 — S-09 — Paiement de dette : l'UUID envoyé par l'app devient le group_id des lignes réparties (idempotence) ; le vendeur peut encaisser une dette.

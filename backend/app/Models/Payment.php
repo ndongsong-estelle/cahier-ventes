@@ -18,7 +18,7 @@ class Payment extends Model
 
     protected $keyType = 'string';
 
-    protected $fillable = ['id', 'store_id', 'sale_id', 'customer_id', 'amount', 'method', 'kind', 'group_id', 'user_id', 'paid_at'];
+    protected $fillable = ['id', 'store_id', 'sale_id', 'customer_id', 'amount', 'method', 'kind', 'reason', 'group_id', 'user_id', 'paid_at'];
 
     protected function casts(): array
     {
@@ -44,6 +44,7 @@ class Payment extends Model
             'amount' => $this->amount,
             'method' => $this->method,
             'kind' => $this->kind,
+            'reason' => $this->reason,
             'group_id' => $this->group_id,
             'paid_at' => $this->paid_at->toIso8601String(),
         ];

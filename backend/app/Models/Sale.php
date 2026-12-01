@@ -27,14 +27,14 @@ class Sale extends Model
 
     protected $fillable = [
         'id', 'store_id', 'number', 'user_id', 'customer_id', 'gross', 'discount_type', 'discount_value',
-        'discount', 'net', 'status', 'sold_at', 'cancelled_at', 'cancelled_by', 'cancel_reason',
+        'discount', 'net', 'status', 'credit', 'sold_at', 'cancelled_at', 'cancelled_by', 'cancel_reason',
     ];
 
     protected function casts(): array
     {
         return [
             'gross' => 'integer', 'discount_value' => 'integer', 'discount' => 'integer', 'net' => 'integer',
-            'sold_at' => 'datetime', 'cancelled_at' => 'datetime',
+            'sold_at' => 'datetime', 'cancelled_at' => 'datetime', 'credit' => 'boolean',
         ];
     }
 

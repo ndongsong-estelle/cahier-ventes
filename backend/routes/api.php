@@ -4,6 +4,7 @@ use App\Http\Controllers\Auth\AuthController;
 use App\Http\Controllers\Auth\VerificationController;
 use App\Http\Controllers\BackupController;
 use App\Http\Controllers\ConfigController;
+use App\Http\Controllers\CustomerController;
 use App\Http\Controllers\InvitationController;
 use App\Http\Controllers\MeController;
 use App\Http\Controllers\MediaController;
@@ -82,6 +83,16 @@ Route::middleware(['auth:sanctum', 'touch.device', 'throttle:user'])->group(func
         Route::post('sales', [SaleController::class, 'store']);
     });
     Route::post('sales/{id}/payments', [SaleController::class, 'pay'])->middleware('store:payments.create');
+    Route::post('sales/{id}/refunds', [SaleController::class, 'refund'])->middleware('store:sales.cancel');
+    Route::middleware('store:customers.view')->group(function () {
+        Route::get('customers', [CustomerController::class, 'index']);
+        Route::get('customers/{id}', [CustomerController::class, 'show']);
+        Route::get('customers/{id}/balance', [CustomerController::class, 'balance']);
+        Route::get('debts', [CustomerController::class, 'debts']);
+    });
+    Route::post('customers', [CustomerController::class, 'store'])->middleware('store:customers.create');
+    Route::put('customers/{id}', [CustomerController::class, 'update'])->middleware('store:customers.update');
+    Route::post('customers/{id}/payments', [CustomerController::class, 'pay'])->middleware('store:payments.create');
     Route::post('sales/{id}/cancel', [SaleController::class, 'cancel'])->middleware('store:sales.cancel');
 
     Route::post('events', [TelemetryController::class, 'events']);

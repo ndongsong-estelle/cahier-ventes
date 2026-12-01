@@ -114,6 +114,26 @@ class SaleController extends Controller
         return response()->json(['payment' => $payment->toApi(), 'sale' => $sale->fresh()->toApi()], 201);
     }
 
+    public function refund(Request $request, string $id): JsonResponse
+    {
+        $data = $request->validate([
+            'id' => 'required|uuid',
+            'amount' => 'required|integer|min:1|max:1000000000',
+            'method' => 'required|in:'.implode(',', Payment::METHODS),
+            'reason' => 'required|string|min:2|max:160',
+        ], ['reason.required' => 'Indiquez le motif.']);
+        $sale = $this->find($request, $id);
+        if (Payment::withoutGlobalScope('store')->whereKey($data['id'])->exists()) {
+            return response()->json(['sale' => $sale->fresh()->toApi(), 'replayed' => true]);
+        }
+        $payment = SaleService::refund($sale, $request->user()->id, $data);
+        if ($payment instanceof JsonResponse) {
+            return $payment;
+        }
+
+        return response()->json(['payment' => $payment->toApi(), 'sale' => $sale->fresh()->toApi()], 201);
+    }
+
     public function cancel(Request $request, string $id): JsonResponse
     {
         $data = $request->validate(['reason' => 'required|string|min:2|max:160'], ['reason.required' => 'Indiquez le motif.']);
