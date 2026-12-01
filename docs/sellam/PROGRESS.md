@@ -17,7 +17,48 @@
 | S-12 | Fait | GET /dashboard (aujourd hui, hier, semaine, mois, période ; ventes nettes, nombre, encaissé, tendance, courbe, dettes restantes, clients avec dette, articles, stock faible, dernières ventes ; vue SELLER = ses ventes du jour) ; écran Accueil (carte du jour + courbe, 4 tuiles, actions rapides, dernières ventes, alertes stock, file en attente) ; 5 tests serveur (cohérence ventes / encaissé / dettes) + 5 widget tests |
 | S-13 | Fait | Marge (bénéfice brut estimé + part couverte, OWNER seulement, prix d achat figé à la vente), exports CSV (BOM UTF-8, « ; ») ventes/paiements/dettes + récapitulatif PDF, abonnement (essai 30 j, expiré, 7 j de grâce, ventes bloquées, dettes encaissables), /admin : canaux avec confirmation, formule/échéance/max_members, numéro vérifié ; app : bandeau d abonnement + WhatsApp, tuile marge, écran Exporter ; 7 tests serveur + 4 widget tests |
 | S-14 | Fait | Serveur : copies du cahier, suivi d usage, ancien OTP, /api/config, purge v4 retirés + migration qui supprime leurs tables et users.shop_name ; admin et pilote:resume sur les tables métier (nombres seulement) ; /confidentialite réécrite. App : écrans v4 (Aujourd hui, J ai vendu, Bilan, On me doit, Mes articles v4, reçu image, Réglages, verrou), copie, synchro, télémétrie, notifications retirés ; Plus complété ; « Page introuvable » ; tests v4 retirés |
+| S-15 | Fait | Tableau de recette ci-dessous (chaque point de 01 §13 a au moins un test), backend/DEPLOY.md (webhook Meta, OTP_DRIVER, reçus PDF, stockage privé, sauvegarde media) et mobile/RELEASE.md mis à jour, docs/sellam/RECETTE.md (scénarios sur deux téléphones), résumé final |
+
+## Recette (01 §13) : chaque point et ses tests automatisés
+| Point de recette | Serveur (backend/tests/Feature) | App (mobile/test/features) |
+|---|---|---|
+| Inscription +237 | Auth/VerificationTest (WhatsApp, SMS), Auth/AuthTest (mode sans vérification) | account/account_test (création, WhatsApp, SMS) |
+| Webhook | VerificationTest (signature, challenge, mauvais expéditeur, rejeu compté une fois) | — |
+| Expiration OTP | VerificationTest (10 min WhatsApp et SMS, 5 essais) | account_test (délai dépassé, code expiré) |
+| Reprise et connexion | VerificationTest (numéro existant), AuthTest (connexion, ancien téléphone déconnecté, blocage 5 erreurs) | account_test (code secret, verrouillage, 401) |
+| Magasin auto et modification | AuthTest, StoreTest (modifier, logo privé) | store/store_test |
+| Invitation et permissions effectives | StoreTest (invitation 7 j, limite, droits par rôle), ProductTest, SaleTest, CustomerTest (rôles) | store_test (inviter, accepter, menus), products_test (vendeur) |
+| Article avec et sans photo | ProductTest (photo contrôlée, URL signée) | products/products_test |
+| Quantité vide / zéro | ProductTest (3 états) | products_test (null ≠ 0) |
+| « Plus de détails » sans perte | — | products_test |
+| Article créé depuis la vente, ajouté au panier | ProductTest (création idempotente) | sales/new_sale_test |
+| Panier conservé | — | new_sale_test (fenêtre fermée, refus serveur) |
+| Vente multi-articles, remise fixe et % | SaleTest | new_sale_test (remise %) |
+| Paiement complet, partiel, crédit avec client obligatoire | SaleTest | new_sale_test |
+| Décrément unique, blocage au-delà du stock | SaleTest | new_sale_test (stock suivi) |
+| Paiement partiel puis final d'une dette, historique | CustomerTest | customers/customers_test |
+| Annulation, restauration des quantités, régularisation | SaleTest, CustomerTest (solde) | sales/receipt_share_test (annuler) |
+| PDF et partage | InvoiceTest (contenu, accès) | receipt_share_test (détail et après encaissement) |
+| Cohérence ventes / encaissements / dettes / tableau de bord | DashboardTest, OwnerExtrasTest (marge) | home/home_test |
+| Isolation entre magasins et rôles | StoreTest, ProductTest, SaleTest, CustomerTest, DashboardTest, InvoiceTest | store_test, products_test, customers_test |
+| Doubles soumissions et erreurs réseau | SaleTest, CustomerTest, ProductTest (idempotence) | new_sale_test (hors ligne, envoi unique), customers_test (paiement hors ligne), account_test (sans réseau), products_test (cache) |
+
+## Résumé final
+- Les 16 tickets S-00 → S-15 sont faits, commités un par un et poussés sur `main`.
+- Tests : 109 côté serveur (Pest, Pint propre), 73 côté app (widgets + unitaires, `flutter analyze` sans erreur). Pas de Flutter dans la session cloud (SDK et pub.dev bloqués) : la CI GitHub a servi d'arbitre pour toute l'app.
+- Deux soucis de CI rencontrés : téléchargement de SQLite depuis GitHub qui échoue parfois (« jwt:expired ») → nouvel essai automatique ajouté ; quelques commits « corrections CI » pour des tests de l'app.
 
 ## Ce qui reste à faire pour Estha
+1. **Tester sur de vrais téléphones** avec `docs/sellam/RECETTE.md` (APK de test : CI > Run workflow avec `api_url`).
+2. **Serveur en ligne** : suivre `backend/DEPLOY.md` (nouveau `.env`, `php artisan migrate --force` : la migration S-14 supprime les tables de la v4, sauvegarde `storage/app/media`). Garder `APP_KEY` en lieu sûr.
+3. **Vérification du numéro** : créer l'app Meta WhatsApp (webhook, `WHATSAPP_APP_SECRET`, `WHATSAPP_VERIFY_TOKEN`, numéro Business) et/ou le compte SMS, puis cocher les canaux dans /admin > Réglages. Le Reverse OTP n'a été testé qu'avec des webhooks simulés.
+4. **Signature** : Sellam Now a un nouvel identifiant (`cm.ladons.sellamnow`) ; refaire les secrets de l'environment `pilote` si besoin, puis « Build pilote » (`mobile/RELEASE.md`).
+5. **Reçus PDF** : générés sans dompdf (Packagist inaccessible depuis la session) ; logo seulement en JPEG. Ajouter dompdf plus tard si vous voulez une mise en page plus riche.
+6. **Logo et icône** : l'icône et l'écran de démarrage sont provisoires (générés) ; les remplacer par le logo définitif dans `mobile/android/app/src/main/res`.
+7. **Juridique** : faire relire `/confidentialite`.
+8. **Abonnements** : renseigner formule et échéance de chaque magasin dans /admin (essai de 30 jours à la création).
+9. **À décider** (choix faits par défaut, voir 03-decisions.md « Prises en autonomie ») : vendeur autorisé à créer un article et un client pendant une vente ; gérant sans marge ; remise répartie au prorata pour la marge ; montant reçu supérieur = monnaie rendue.
+10. **Nettoyage plus tard** : tables Drift v4 et dépendances Flutter inutilisées (notifications, sélecteur de fichiers) à retirer quand Flutter tournera chez vous (`dart run build_runner build` puis `flutter pub get`).
 
 ## Dernière session
+2026-12-01 : backlog Sellam complet S-00 → S-15 dans une seule session cloud ; CI vérifiée après chaque ticket (APK de dev en artifact).
