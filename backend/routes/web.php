@@ -4,7 +4,7 @@ use App\Http\Controllers\Admin\AdminController;
 use App\Http\Middleware\AdminOnly;
 use Illuminate\Support\Facades\Route;
 
-Route::get('/', fn () => redirect('/confidentialite'));
+Route::view('/', 'site')->name('home');
 Route::view('/confidentialite', 'confidentialite')->name('privacy');
 
 Route::prefix('admin')->name('admin.')->group(function () {
