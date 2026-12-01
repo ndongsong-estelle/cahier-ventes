@@ -1,0 +1,157 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../../../core/api/api_client.dart';
+import '../../../core/auth/session.dart';
+import '../../../core/format/dates.dart';
+import '../../../core/format/fcfa.dart';
+import '../../../core/theme/app_theme.dart';
+import '../../account/account_flow.dart' show messageFor;
+import '../../account/ui/widgets.dart';
+import '../../sales/ui/checkout_screen.dart' show methods;
+import '../customers_api.dart';
+import 'common.dart';
+
+const payDebtLabel = 'Enregistrer un paiement';
+const remindLabel = 'Rappel WhatsApp';
+const callLabel = 'Appeler';
+
+String statusLabel(String s) => switch (s) {
+  'PAID' => 'Payée',
+  'PARTIALLY_PAID' => 'Payée en partie',
+  'UNPAID' => 'Non payée',
+  'CANCELLED' => 'Annulée',
+  _ => s,
+};
+
+/// Fiche client : coordonnées, solde, paiement, rappel WhatsApp, appel, historique.
+class CustomerScreen extends ConsumerWidget {
+  const CustomerScreen({super.key, required this.customerId});
+  final String customerId;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final card = ref.watch(customerCardProvider(customerId));
+    final s = ref.watch(sessionProvider);
+    return Scaffold(
+      appBar: AppBar(
+        title: const Text('Client'),
+        actions: [
+          if (s.can('customers.update') && card.hasValue)
+            IconButton(
+              tooltip: 'Modifier',
+              icon: const Icon(Icons.edit_outlined),
+              onPressed: () async {
+                final c = await showDialog<Customer>(
+                  context: context,
+                  builder: (_) => CustomerDialog(customer: card.value!.customer),
+                );
+                if (c != null) ref.invalidate(customerCardProvider(customerId));
+              },
+            ),
+        ],
+      ),
+      body: card.when(
+        loading: () => const Center(child: CircularProgressIndicator()),
+        error: (e, _) => Padding(
+          padding: const EdgeInsets.all(24),
+          child: NoNetwork(message: e is ApiException ? messageFor(e) : '$e', onRetry: () => ref.invalidate(customerCardProvider(customerId))),
+        ),
+        data: (d) {
+          final c = d.customer;
+          return ListView(
+            padding: const EdgeInsets.all(16),
+            children: [
+              Text(c.name, style: titleStyle(size: 24)),
+              if (c.phone != null) Text(c.phone!, style: const TextStyle(color: AppColors.muted)),
+              const SizedBox(height: 12),
+              Card(
+                color: c.balance > 0 ? AppColors.tintCoral : AppColors.tint,
+                child: Padding(
+                  padding: const EdgeInsets.all(16),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      BalanceText(c.balance, size: 22),
+                      if (c.balance > 0 && d.since != null)
+                        Text(sinceText(d.since), style: const TextStyle(color: AppColors.muted)),
+                    ],
+                  ),
+                ),
+              ),
+              const SizedBox(height: 8),
+              if (c.balance > 0 && s.can('payments.create'))
+                BigButton(
+                  label: payDebtLabel,
+                  icon: Icons.payments_outlined,
+                  onPressed: () async {
+                    final r = await showDialog<String>(
+                      context: context,
+                      builder: (_) => DebtPaymentDialog(customer: c, balance: c.balance),
+                    );
+                    if (r == null || !context.mounted) return;
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      SnackBar(
+                        content: Text(
+                          r == 'sent' ? 'Paiement enregistré.' : 'Pas de réseau : le paiement sera envoyé dès que possible.',
+                        ),
+                      ),
+                    );
+                    ref.invalidate(customerCardProvider(customerId));
+                  },
+                ),
+              if (c.phone != null) ...[
+                const SizedBox(height: 8),
+                Row(
+                  children: [
+                    if (c.balance > 0) ...[
+                      Expanded(
+                        child: OutlinedButton.icon(
+                          onPressed: () => sendReminder(ref, c, c.balance),
+                          icon: const Icon(Icons.chat_outlined),
+                          label: const Text(remindLabel),
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                    ],
+                    Expanded(
+                      child: OutlinedButton.icon(
+                        onPressed: () => callCustomer(ref, c),
+                        icon: const Icon(Icons.call_outlined),
+                        label: const Text(callLabel),
+                      ),
+                    ),
+                  ],
+                ),
+              ],
+              const SizedBox(height: 20),
+              Text('Achats', style: Theme.of(context).textTheme.titleMedium),
+              if (d.sales.isEmpty) const Text('Aucun achat.', style: TextStyle(color: AppColors.muted)),
+              for (final sale in d.sales)
+                ListTile(
+                  contentPadding: EdgeInsets.zero,
+                  title: Text('${sale.number} · ${formatFcfa(sale.net)}'),
+                  subtitle: Text('${formatDate(sale.soldAt)} · ${statusLabel(sale.status)}'),
+                  trailing: sale.remaining > 0
+                      ? Text(formatFcfa(sale.remaining), style: const TextStyle(color: AppColors.coralDark, fontWeight: FontWeight.w600))
+                      : null,
+                ),
+              const SizedBox(height: 12),
+              Text('Paiements', style: Theme.of(context).textTheme.titleMedium),
+              if (d.payments.isEmpty) const Text('Aucun paiement.', style: TextStyle(color: AppColors.muted)),
+              for (final p in d.payments)
+                ListTile(
+                  contentPadding: EdgeInsets.zero,
+                  title: Text(
+                    p.amount < 0 ? 'Remboursement ${formatFcfa(-p.amount)}' : formatFcfa(p.amount),
+                    style: TextStyle(color: p.amount < 0 ? AppColors.coralDark : AppColors.success, fontWeight: FontWeight.w600),
+                  ),
+                  subtitle: Text('${formatDate(p.paidAt)} · ${methods[p.method] ?? p.method}'),
+                ),
+            ],
+          );
+        },
+      ),
+    );
+  }
+}

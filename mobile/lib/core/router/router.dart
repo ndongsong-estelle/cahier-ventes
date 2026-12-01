@@ -9,8 +9,10 @@ import '../../features/account/ui/pin_login_screen.dart';
 import '../../features/account/ui/whatsapp_screen.dart';
 import '../../features/articles/ui/article_screen.dart';
 import '../../features/bilan/ui/bilan_screen.dart';
-import '../../features/debts/ui/debts_screen.dart';
 import '../../features/debts/ui/person_screen.dart';
+import '../../features/customers/ui/customer_screen.dart';
+import '../../features/customers/ui/customers_screen.dart';
+import '../../features/customers/ui/debts_list_screen.dart';
 import '../../features/more/more_screen.dart';
 import '../../features/products/ui/product_form_screen.dart';
 import '../../features/products/ui/products_screen.dart';
@@ -39,7 +41,9 @@ abstract final class Routes {
   static const accountPin = '/compte/code';
   static const accountNewPin = '/compte/nouveau-code';
   static const today = '/';
-  static const debts = '/on-me-doit';
+  static const debts = '/dettes';
+  static const customers = '/clients';
+  static String customer(String id) => '/client/$id';
   static const articles = '/articles';
   static const settings = '/reglages';
   static const more = '/plus';
@@ -121,16 +125,16 @@ GoRouter buildRouter({
           StatefulShellBranch(
             routes: [
               GoRoute(
-                path: Routes.debts,
-                builder: (_, _) => const DebtsScreen(),
+                path: Routes.articles,
+                builder: (_, _) => const ProductsScreen(),
               ),
             ],
           ),
           StatefulShellBranch(
             routes: [
               GoRoute(
-                path: Routes.articles,
-                builder: (_, _) => const ProductsScreen(),
+                path: Routes.customers,
+                builder: (_, _) => const CustomersScreen(),
               ),
             ],
           ),
@@ -140,6 +144,11 @@ GoRouter buildRouter({
             ],
           ),
         ],
+      ),
+      GoRoute(path: Routes.debts, builder: (_, _) => const DebtsListScreen()),
+      GoRoute(
+        path: '/client/:id',
+        builder: (_, s) => CustomerScreen(customerId: s.pathParameters['id']!),
       ),
       GoRoute(
         path: Routes.newSale,

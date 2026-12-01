@@ -11,7 +11,7 @@ void main() {
     await env.loggedIn();
     await env.pump(tester);
     expect(find.text("Aujourd'hui"), findsWidgets);
-    expect(find.text('On me doit'), findsOneWidget);
+    expect(find.text('Clients'), findsOneWidget);
     expect(find.text('Articles'), findsOneWidget);
 
     await tester.tap(find.text('Articles'));

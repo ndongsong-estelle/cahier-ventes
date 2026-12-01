@@ -101,3 +101,6 @@ si l'audit montre qu'il s'adapte en moins d'un ticket, sinon retiré et noté.
 - 2026-12-01 — S-09 — Dettes « régularisées » = clients ayant eu une vente à crédit (reste > 0 à la création, colonne sales.credit) et dont le solde est revenu à 0.
 - 2026-12-01 — S-09 — Remboursement = POST /sales/{id}/refunds (OWNER/MANAGER, motif obligatoire) : ligne négative, au plus le montant payé ; le reste à payer de la vente remonte d'autant.
 - 2026-12-01 — S-09 — Paiement de dette : l'UUID envoyé par l'app devient le group_id des lignes réparties (idempotence) ; le vendeur peut encaisser une dette.
+- 2026-12-01 — S-10 — CI : un nouvel essai automatique des tests et du build APK quand le téléchargement de SQLite depuis GitHub échoue (erreur passagère « jwt:expired » vue deux fois).
+- 2026-12-01 — S-10 — Barre du bas alignée sur les maquettes : Aujourd'hui (Accueil en S-12), Articles, +, Clients, Plus. L'écran v4 « On me doit » n'est plus accessible (ses tests sont retirés).
+- 2026-12-01 — S-10 — « Envoyer un rappel » (écran Dettes) ouvre la liste des clients endettés qui ont un numéro ; le rappel part sur WhatsApp avec le montant et le nom du magasin.

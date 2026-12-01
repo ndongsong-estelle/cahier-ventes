@@ -60,7 +60,10 @@ jobs:
         uses: subosito/flutter-action@v2
         with: { channel: stable, cache: true }
       - if: hashFiles('mobile/pubspec.yaml') != ''
-        run: flutter pub get && flutter analyze --no-fatal-infos && flutter test
+        # Un nouvel essai si le téléchargement de SQLite (GitHub) échoue de façon passagère.
+        run: |
+          flutter pub get && flutter analyze --no-fatal-infos
+          flutter test || { echo "::warning::Nouvel essai des tests"; sleep 20; flutter test; }
       - name: Préparer la signature
         if: inputs.pilote
         env:
@@ -78,10 +81,13 @@ jobs:
           PILOT_API_URL: ${{ inputs.pilote && vars.PILOT_API_URL || inputs.api_url || '' }}
         run: |
           # Un seul APK pour tous les téléphones ARM (32 et 64 bits) : le commerçant n'a pas à choisir.
-          flutter build apk --release --flavor "$FLAVOR" \
-            --target-platform android-arm,android-arm64 \
-            --build-number=${{ github.run_number }} \
-            ${PILOT_API_URL:+--dart-define=PILOT_API_URL=$PILOT_API_URL}
+          build() {
+            flutter build apk --release --flavor "$FLAVOR" \
+              --target-platform android-arm,android-arm64 \
+              --build-number=${{ github.run_number }} \
+              ${PILOT_API_URL:+--dart-define=PILOT_API_URL=$PILOT_API_URL}
+          }
+          build || { echo "::warning::Nouvel essai du build"; sleep 20; build; }
       - name: Vérifier la signature du pilote
         if: inputs.pilote && env.BUILD_APK == 'true'
         env:
