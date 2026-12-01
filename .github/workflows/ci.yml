@@ -56,6 +56,15 @@ jobs:
       - if: hashFiles('mobile/pubspec.yaml') != ''
         uses: actions/setup-java@v4
         with: { distribution: temurin, java-version: '21' }  # lint d'AGP 9 exige Java 21 ; l'app reste en Java 17
+      # Dépendances Gradle gardées d'un run à l'autre : moins d'appels à Maven Central (qui répond parfois 429).
+      - if: hashFiles('mobile/pubspec.yaml') != ''
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+          key: gradle-${{ runner.os }}-${{ hashFiles('mobile/android/**/*.gradle*', 'mobile/android/gradle/wrapper/gradle-wrapper.properties', 'mobile/pubspec.lock') }}
+          restore-keys: gradle-${{ runner.os }}-
       - if: hashFiles('mobile/pubspec.yaml') != ''
         uses: subosito/flutter-action@v2
         with: { channel: stable, cache: true }
@@ -95,7 +104,12 @@ jobs:
               --build-number=${{ github.run_number }} \
               ${PILOT_API_URL:+--dart-define=PILOT_API_URL=$PILOT_API_URL}
           }
-          build || { echo "::warning::Nouvel essai du build"; sleep 20; build; }
+          # Maven Central ou GitHub refusent parfois de servir (429, jwt:expired) : deux nouveaux essais espacés.
+          for wait in 0 60 120; do
+            if [ "$wait" != 0 ]; then echo "::warning::Nouvel essai du build dans ${wait} s"; sleep "$wait"; fi
+            build && exit 0
+          done
+          exit 1
       - name: Vérifier la signature du pilote
         if: inputs.pilote && env.BUILD_APK == 'true'
         env:
