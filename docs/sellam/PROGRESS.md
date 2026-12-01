@@ -9,6 +9,7 @@
 | S-04 | Fait | Numéro +237 puis parcours selon /auth/config (WhatsApp avec attente du statut, SMS avec remplissage auto et renvoi, les deux avec repli, ou code secret + « Code oublié ? » vers l aide), code secret demandé une fois, onglet Plus : Mon magasin (infos, logo), Collaborateurs (inviter, rôle, retirer), Invitations ; widget tests avec API simulée |
 | S-05 | Fait | categories, products (UUID de l app, idempotent), stock_movements (journal immuable), 3 états (vide ≠ 0), ajustement avec motif, entrée/sortie, changement de mode historisé, alertes rupture/seuil, photo privée + URL signée, prix d achat réservé OWNER/MANAGER ; 12 tests |
 | S-06 | Fait | Onglet Articles : recherche (serveur), grille photo/initiales, prix, « Stock non suivi » / « Rupture » / « Stock faible », cache hors ligne ; formulaire court + « Plus de détails » repliable sans perte (catégorie, prix d achat selon rôle, référence, description, seuil) ; photo envoyée après création ; ajustements de stock ; 10 widget tests |
+| S-07 | Fait | customers, sales (numéro R-000001 par magasin), sale_items (prix et prix d achat copiés), payments (remboursement = ligne négative) ; remise fixe/% arrondie, client obligatoire s il reste, transaction, décrément unique, blocage au-delà du stock, idempotence ventes et paiements, annulation avec motif + stock restauré + remboursement ; SELLER ne voit que ses ventes ; 9 tests. (Une partie du code serveur est partie par erreur dans le commit S-06.) |
 
 ## Ce qui reste à faire pour Estha
 

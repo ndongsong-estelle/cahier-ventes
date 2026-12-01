@@ -8,6 +8,7 @@ use App\Http\Controllers\InvitationController;
 use App\Http\Controllers\MeController;
 use App\Http\Controllers\MediaController;
 use App\Http\Controllers\ProductController;
+use App\Http\Controllers\SaleController;
 use App\Http\Controllers\StockController;
 use App\Http\Controllers\StoreController;
 use App\Http\Controllers\TelemetryController;
@@ -74,6 +75,14 @@ Route::middleware(['auth:sanctum', 'touch.device', 'throttle:user'])->group(func
         Route::get('stock/movements', [StockController::class, 'index']);
         Route::post('stock/movements', [StockController::class, 'store']);
     });
+
+    Route::middleware('store:sales.create')->group(function () {
+        Route::get('sales', [SaleController::class, 'index']);
+        Route::get('sales/{id}', [SaleController::class, 'show']);
+        Route::post('sales', [SaleController::class, 'store']);
+    });
+    Route::post('sales/{id}/payments', [SaleController::class, 'pay'])->middleware('store:payments.create');
+    Route::post('sales/{id}/cancel', [SaleController::class, 'cancel'])->middleware('store:sales.cancel');
 
     Route::post('events', [TelemetryController::class, 'events']);
     Route::post('answers', [TelemetryController::class, 'answers']);

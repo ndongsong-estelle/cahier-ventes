@@ -90,3 +90,7 @@ si l'audit montre qu'il s'adapte en moins d'un ticket, sinon retiré et noté.
 - 2026-12-01 — S-06 — Cache hors ligne des articles : dernière liste JSON dans la table de réglages locale (pas de nouvelles tables Drift pour un simple affichage).
 - 2026-12-01 — S-06 — Ajouter un article depuis l'écran Articles demande le réseau ; la file « En attente d'envoi » concerne les ventes et les articles créés pendant une vente (S-08).
 - 2026-12-01 — S-06 — Sur un article existant, la quantité ne se tape pas : on passe par « Ajouter du stock », « Ajuster le stock » (motif), « Suivre le stock », « Définir le stock à zéro » ou « Ne plus suivre le stock », tous journalisés.
+- 2026-12-01 — S-07 — Montant reçu supérieur au total : le serveur enregistre le total et renvoie la monnaie à rendre (« change ») ; le paiement d'une vente existante, lui, est refusé au-delà du reste.
+- 2026-12-01 — S-07 — Le client d'une vente à crédit peut être créé avec la vente (UUID de l'app) : une vente saisie hors ligne n'a pas besoin d'un aller-retour de plus.
+- 2026-12-01 — S-07 — La table customers est créée dès S-07 (vente à crédit) ; son API arrive en S-09. Le prix d'achat est déjà copié dans sale_items (utilisé en S-13).
+- 2026-12-01 — S-07 — Une date de vente envoyée dans le futur (horloge du téléphone) est ramenée à l'heure du serveur.
