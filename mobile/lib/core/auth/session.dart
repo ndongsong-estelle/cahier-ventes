@@ -21,6 +21,8 @@ class SessionState {
     this.role,
     this.permissions = const [],
     this.pendingInvitations = 0,
+    this.subscription = 'trial',
+    this.salesBlocked = false,
     this.notice,
   });
 
@@ -38,6 +40,10 @@ class SessionState {
   final String? role;
   final List<String> permissions;
   final int pendingInvitations;
+
+  /// Abonnement du magasin : trial | active | expired ; ventes bloquées après la grâce.
+  final String subscription;
+  final bool salesBlocked;
 
   /// Message à afficher sur C1 (ex. compte ouvert ailleurs).
   final String? notice;
@@ -64,6 +70,8 @@ class SessionState {
     role: role ?? this.role,
     permissions: permissions ?? this.permissions,
     pendingInvitations: pendingInvitations ?? this.pendingInvitations,
+    subscription: subscription,
+    salesBlocked: salesBlocked,
     notice: notice,
   );
 }
@@ -189,6 +197,8 @@ class SessionController extends Notifier<SessionState> {
     role: me.role,
     permissions: me.permissions,
     pendingInvitations: me.pendingInvitations,
+    subscription: me.store?.subscription ?? 'trial',
+    salesBlocked: me.store?.salesBlocked ?? false,
   );
 
   Future<void> _saveMe(MeInfo me) async {

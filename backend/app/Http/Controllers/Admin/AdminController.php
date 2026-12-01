@@ -3,9 +3,12 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
+use App\Models\Setting;
+use App\Models\Store;
 use App\Models\User;
 use App\Services\AccountDeleter;
 use App\Services\DashboardStats;
+use App\Support\VerificationConfig;
 use App\Support\WeakPin;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -80,6 +83,54 @@ class AdminController extends Controller
         } while (WeakPin::isWeak($pin));
 
         return $pin;
+    }
+
+    /** Canaux de vérification du numéro, modifiables à chaud (03-decisions, Compte). */
+    public function settings(): View
+    {
+        return view('admin.settings', [
+            'whatsapp' => VerificationConfig::whatsapp(),
+            'sms' => VerificationConfig::sms(),
+            'driver' => config('otp.otp_driver'),
+        ]);
+    }
+
+    public function saveSettings(Request $request): RedirectResponse
+    {
+        $data = $request->validate([
+            'whatsapp_enabled' => 'nullable|boolean',
+            'sms_enabled' => 'nullable|boolean',
+            'confirm_unverified' => 'nullable|boolean',
+        ]);
+        $whatsapp = (bool) ($data['whatsapp_enabled'] ?? false);
+        $sms = (bool) ($data['sms_enabled'] ?? false);
+        if (! $whatsapp && ! $sms && ! ($data['confirm_unverified'] ?? false)) {
+            return back()->withErrors(['confirm_unverified' => 'Les nouveaux comptes ne seront plus vérifiés. Cochez la case pour confirmer.']);
+        }
+        Setting::put('whatsapp_enabled', $whatsapp);
+        Setting::put('sms_enabled', $sms);
+
+        return back()->with('status', 'Réglages enregistrés.');
+    }
+
+    /** Abonnement géré à la main : formule, échéance, nombre de personnes. */
+    public function store(Request $request, Store $store): RedirectResponse
+    {
+        $data = $request->validate([
+            'plan' => 'required|in:essai,actif,expiré',
+            'plan_expires_at' => 'nullable|date',
+            'max_members' => 'required|integer|min:1|max:50',
+        ]);
+        $store->forceFill($data)->save();
+
+        return back()->with('status', 'Abonnement du magasin enregistré.');
+    }
+
+    public function markVerified(User $user): RedirectResponse
+    {
+        $user->forceFill(['phone_verified_at' => $user->phone_verified_at ?? now()])->save();
+
+        return back()->with('status', 'Numéro marqué comme vérifié.');
     }
 
     public function destroy(Request $request, User $user): RedirectResponse

@@ -18,5 +18,9 @@ Route::prefix('admin')->name('admin.')->group(function () {
         Route::post('comptes/{user}/notes', [AdminController::class, 'notes'])->name('notes');
         Route::post('comptes/{user}/code-provisoire', [AdminController::class, 'temporaryPin'])->name('pin');
         Route::delete('comptes/{user}', [AdminController::class, 'destroy'])->name('destroy');
+        Route::post('comptes/{user}/numero-verifie', [AdminController::class, 'markVerified'])->name('verified');
+        Route::post('magasins/{store}', [AdminController::class, 'store'])->name('store');
+        Route::get('reglages', [AdminController::class, 'settings'])->name('settings');
+        Route::post('reglages', [AdminController::class, 'saveSettings'])->name('settings.save');
     });
 });

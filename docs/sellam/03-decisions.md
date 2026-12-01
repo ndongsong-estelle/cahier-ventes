@@ -109,3 +109,6 @@ si l'audit montre qu'il s'adapte en moins d'un ticket, sinon retiré et noté.
 - 2026-12-01 — S-12 — L'Accueil remplace l'écran v4 « Aujourd'hui » sur le premier onglet ; les tests des écrans v4 devenus inaccessibles (Aujourd'hui, Bilan, J'ai vendu, détail v4, reçu image, suivi d'usage) sont retirés, leur code part en S-14.
 - 2026-12-01 — S-12 — Périodes du tableau de bord calculées à l'heure de Douala (Africa/Douala) ; semaine du lundi au dimanche ; tendance = comparaison avec la période précédente de même durée (le mois précédent pour « Mois »).
 - 2026-12-01 — S-12 — Encaissé = paiements reçus sur la période moins remboursements ; dettes = soldes restants à ce jour (pas limités à la période).
+- 2026-12-01 — S-13 — Marge : la remise d'une vente est répartie sur ses lignes au prorata (arrondi inférieur) avant de retirer le prix d'achat copié ; part couverte = ventes des lignes avec prix d'achat / toutes les ventes.
+- 2026-12-01 — S-13 — Abonnement expiré quand plan = « expiré » ou échéance passée ; grâce de 7 jours comptée depuis l'échéance (ou depuis le passage manuel à « expiré ») ; seules les nouvelles ventes sont bloquées.
+- 2026-12-01 — S-13 — Exports : période par défaut = mois en cours (heure de Douala) ; dans l'app : « Cette semaine », « Ce mois », « Mois dernier ».

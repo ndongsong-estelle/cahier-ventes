@@ -96,6 +96,12 @@ class MoreScreen extends ConsumerWidget {
               'Collaborateurs',
               () => context.push(Routes.members),
             ),
+          if (s.can('export'))
+            tile(
+              Icons.download_outlined,
+              'Exporter',
+              () => context.push(Routes.exports),
+            ),
           tile(
             Icons.settings_outlined,
             'Réglages',

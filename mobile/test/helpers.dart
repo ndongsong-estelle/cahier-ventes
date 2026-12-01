@@ -59,7 +59,8 @@ class FakeServer implements HttpClientAdapter {
       );
     }
     final key = '${options.method} ${options.path}';
-    final h = routes[key];
+    // Route exacte d'abord, puis sans la partie ?query.
+    final h = routes[key] ?? routes[key.split('?').first];
     final (status, body) = h == null
         ? (404, <String, dynamic>{'message': 'absent'})
         : h(options);
@@ -352,6 +353,14 @@ class FakeSharer implements Sharer {
   Future<void> shareFile(String path, {String? text}) async => files.add(path);
 
   final pdfs = <(String, String?)>[];
+  final shared = <String>[];
+
+  @override
+  Future<void> shareBytes(
+    Uint8List bytes, {
+    required String fileName,
+    String? text,
+  }) async => shared.add(fileName);
 
   @override
   Future<void> sharePdf(

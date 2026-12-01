@@ -244,6 +244,7 @@ String refusalText(ApiException e) => switch (e.code) {
   'customer_required' => 'Choisissez le client : la vente n’est pas entièrement payée.',
   'unknown_product' => 'Un article de la vente n’existe plus. Retirez-le du panier.',
   'discount_too_big' => 'La remise dépasse le total.',
+  'subscription_expired' => 'Votre abonnement a expiré : les nouvelles ventes sont bloquées. Contactez Ladons.',
   _ => e.message ?? 'La vente a été refusée.',
 };
 

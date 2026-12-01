@@ -4,12 +4,13 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="robots" content="noindex">
-    <title>@yield('title', 'Tableau de bord') · Cahier de ventes</title>
+    <title>@yield('title', 'Tableau de bord') · Sellam Now</title>
     <script src="https://cdn.tailwindcss.com"></script>
 </head>
 <body class="bg-gray-50 text-gray-900">
-<header class="bg-green-800 text-white px-4 py-3 flex items-center justify-between">
-    <a href="{{ route('admin.index') }}" class="font-bold">Cahier de ventes · pilote</a>
+<header class="bg-indigo-900 text-white px-4 py-3 flex items-center justify-between">
+    <a href="{{ route('admin.index') }}" class="font-bold">Sellam Now · admin</a>
+    @if (session('admin'))<a href="{{ route('admin.settings') }}" class="ml-4 underline">Réglages</a>@endif
     @if (session('admin'))
         <form method="post" action="{{ route('admin.logout') }}">@csrf<button class="underline">Se déconnecter</button></form>
     @endif

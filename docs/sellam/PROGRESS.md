@@ -15,6 +15,7 @@
 | S-10 | Fait | Onglet Clients (recherche, « Doit » / « Aucun dû », ajouter), fiche (solde, depuis, achats, paiements, modifier selon rôle), paiement de dette par la file d envoi (refus au-delà du solde), rappel WhatsApp prérempli, appel ; Dettes (Toutes / En cours / Régularisées, total dû, rappel) ; 8 tests |
 | S-11 | Fait | GET /invoices/{id}/pdf (en-tête magasin + logo JPEG, numéro, date, client, lignes, remise, total, payé, reste, « Sellam Now, par Ladons »), accès contrôlé ; app : écran détail de vente (paiement, annulation avec motif), partage natif du PDF depuis le détail et après encaissement ; 2 tests serveur + 4 widget tests |
 | S-12 | Fait | GET /dashboard (aujourd hui, hier, semaine, mois, période ; ventes nettes, nombre, encaissé, tendance, courbe, dettes restantes, clients avec dette, articles, stock faible, dernières ventes ; vue SELLER = ses ventes du jour) ; écran Accueil (carte du jour + courbe, 4 tuiles, actions rapides, dernières ventes, alertes stock, file en attente) ; 5 tests serveur (cohérence ventes / encaissé / dettes) + 5 widget tests |
+| S-13 | Fait | Marge (bénéfice brut estimé + part couverte, OWNER seulement, prix d achat figé à la vente), exports CSV (BOM UTF-8, « ; ») ventes/paiements/dettes + récapitulatif PDF, abonnement (essai 30 j, expiré, 7 j de grâce, ventes bloquées, dettes encaissables), /admin : canaux avec confirmation, formule/échéance/max_members, numéro vérifié ; app : bandeau d abonnement + WhatsApp, tuile marge, écran Exporter ; 7 tests serveur + 4 widget tests |
 
 ## Ce qui reste à faire pour Estha
 

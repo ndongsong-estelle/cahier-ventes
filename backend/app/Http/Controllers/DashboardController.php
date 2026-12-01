@@ -55,6 +55,10 @@ class DashboardController extends Controller
             'scope' => $seller ? 'mine' : 'store',
         ];
 
+        if (CurrentStore::can('margin')) {
+            $data += $this->margin($from, $to);
+        }
+
         if (! $seller) {
             $balances = DebtService::balances();
             $low = Product::whereNull('archived_at')->where('track_stock', true)
@@ -73,6 +77,33 @@ class DashboardController extends Controller
         }
 
         return response()->json($data);
+    }
+
+    /**
+     * Bénéfice brut estimé sur les lignes qui ont un prix d'achat (copié dans sale_items à la vente).
+     * La remise de la vente est répartie sur ses lignes au prorata.
+     */
+    private function margin(Carbon $from, Carbon $to): array
+    {
+        $profit = 0;
+        $covered = 0;
+        $all = 0;
+        Sale::with('items')->where('status', '!=', Sale::CANCELLED)->whereBetween('sold_at', [$from, $to])->get()
+            ->each(function (Sale $s) use (&$profit, &$covered, &$all) {
+                foreach ($s->items as $i) {
+                    $lineNet = $s->gross > 0 ? $i->total - intdiv($s->discount * $i->total, $s->gross) : 0;
+                    $all += $lineNet;
+                    if ($i->purchase_price !== null) {
+                        $covered += $lineNet;
+                        $profit += $lineNet - $i->purchase_price * $i->quantity;
+                    }
+                }
+            });
+
+        return [
+            'gross_profit' => $profit,
+            'margin_coverage_percent' => $all > 0 ? (int) round($covered * 100 / $all) : 0,
+        ];
     }
 
     /** @return array{Carbon, Carbon, Carbon, Carbon} période et période précédente de même durée */

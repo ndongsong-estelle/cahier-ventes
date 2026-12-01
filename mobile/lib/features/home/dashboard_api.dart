@@ -35,6 +35,8 @@ class Dashboard {
     this.productsCount,
     this.lowStock = const [],
     this.mine = false,
+    this.grossProfit,
+    this.marginCoverage,
   });
 
   factory Dashboard.fromJson(Map<String, dynamic> j) => Dashboard(
@@ -68,6 +70,8 @@ class Dashboard {
         ),
     ],
     mine: j['scope'] == 'mine',
+    grossProfit: (j['gross_profit'] as num?)?.toInt(),
+    marginCoverage: (j['margin_coverage_percent'] as num?)?.toInt(),
   );
 
   final String period;
@@ -84,6 +88,10 @@ class Dashboard {
 
   /// Vendeur : ses propres ventes du jour seulement.
   final bool mine;
+
+  /// Propriétaire seulement : bénéfice brut estimé et part des ventes couverte par un prix d'achat.
+  final int? grossProfit;
+  final int? marginCoverage;
 }
 
 /// Période choisie : today | yesterday | week | month | custom (+ dates).

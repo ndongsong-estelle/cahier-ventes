@@ -14,6 +14,7 @@ import '../customers/ui/customer_screen.dart' show statusLabel;
 import '../sales/sale_queue.dart';
 import '../sales/ui/new_sale_screen.dart' show pendingBanner;
 import 'dashboard_api.dart';
+import 'subscription_banner.dart';
 
 const periods = {'today': "Aujourd'hui", 'yesterday': 'Hier', 'week': 'Semaine', 'month': 'Mois', 'custom': 'Période'};
 const newSaleAction = 'Nouvelle vente';
@@ -71,6 +72,7 @@ class HomeScreen extends ConsumerWidget {
         child: ListView(
           padding: const EdgeInsets.all(16),
           children: [
+            const SubscriptionBanner(),
             if (waiting + refused > 0)
               Card(
                 color: refused > 0 ? AppColors.tintCoral : AppColors.tint,
@@ -192,6 +194,15 @@ class _Body extends ConsumerWidget {
               ),
               tile(Icons.inventory_2_outlined, '${d.productsCount ?? 0}', 'Articles', onTap: () => context.go(Routes.articles)),
             ],
+          ),
+        if (d.grossProfit != null)
+          Card(
+            color: AppColors.tint,
+            child: ListTile(
+              leading: const Icon(Icons.trending_up, color: AppColors.success),
+              title: Text('Bénéfice brut estimé : ${formatFcfa(d.grossProfit!)}', key: const Key('profit')),
+              subtitle: Text('calculé sur ${d.marginCoverage ?? 0} % de vos ventes'),
+            ),
           ),
         const SizedBox(height: 16),
         Text('Actions rapides', style: Theme.of(context).textTheme.titleMedium),

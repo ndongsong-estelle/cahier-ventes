@@ -14,6 +14,7 @@ import '../../features/customers/ui/customer_screen.dart';
 import '../../features/customers/ui/customers_screen.dart';
 import '../../features/customers/ui/debts_list_screen.dart';
 import '../../features/home/home_screen.dart';
+import '../../features/more/export_screen.dart';
 import '../../features/more/more_screen.dart';
 import '../../features/products/ui/product_form_screen.dart';
 import '../../features/products/ui/products_screen.dart';
@@ -51,6 +52,7 @@ abstract final class Routes {
   static const store = '/magasin';
   static const members = '/collaborateurs';
   static const invitations = '/invitations';
+  static const exports = '/exporter';
   static const technical = '/reglages/technique';
   static const sell = '/vendre';
   static const bilan = '/bilan';
@@ -173,6 +175,7 @@ GoRouter buildRouter({
         builder: (_, s) => ProductFormScreen(productId: s.pathParameters['id']),
       ),
       GoRoute(path: Routes.store, builder: (_, _) => const StoreScreen()),
+      GoRoute(path: Routes.exports, builder: (_, _) => const ExportScreen()),
       GoRoute(path: Routes.members, builder: (_, _) => const MembersScreen()),
       GoRoute(
         path: Routes.invitations,

@@ -64,9 +64,13 @@ class StoreInfo {
     this.plan = 'essai',
     this.planExpiresAt,
     this.maxMembers = 3,
+    this.subscription = 'trial',
+    this.salesBlocked = false,
   });
 
   factory StoreInfo.fromJson(Map<String, dynamic> j) => StoreInfo(
+    subscription: ((j['subscription'] as Map?)?['status'] as String?) ?? 'trial',
+    salesBlocked: (j['subscription'] as Map?)?['sales_blocked'] == true,
     id: '${j['id']}',
     name: (j['name'] as String?) ?? 'Mon magasin',
     phone: j['phone'] as String?,
@@ -87,6 +91,10 @@ class StoreInfo {
   final String plan;
   final DateTime? planExpiresAt;
   final int maxMembers;
+
+  /// trial | active | expired
+  final String subscription;
+  final bool salesBlocked;
 }
 
 /// Réponse de /me et de chaque connexion.

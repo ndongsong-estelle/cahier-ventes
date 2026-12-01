@@ -4,6 +4,7 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 
@@ -62,6 +63,36 @@ class Store extends Model
         return true;
     }
 
+    public const GRACE_DAYS = 7;
+
+    /** trial | active | expired (abonnement géré à la main depuis /admin). */
+    public function subscriptionStatus(): string
+    {
+        if ($this->plan === 'expiré' || ($this->plan_expires_at !== null && $this->plan_expires_at->isPast())) {
+            return 'expired';
+        }
+
+        return $this->plan === 'actif' ? 'active' : 'trial';
+    }
+
+    public function graceUntil(): ?Carbon
+    {
+        if ($this->subscriptionStatus() !== 'expired') {
+            return null;
+        }
+        $start = $this->plan_expires_at !== null && $this->plan_expires_at->isPast() ? $this->plan_expires_at : $this->updated_at;
+
+        return $start->copy()->addDays(self::GRACE_DAYS);
+    }
+
+    /** Nouvelles ventes bloquées 7 jours après l'expiration ; consultation et dettes restent possibles. */
+    public function salesBlocked(): bool
+    {
+        $grace = $this->graceUntil();
+
+        return $grace !== null && $grace->isPast();
+    }
+
     public function toApi(): array
     {
         return [
@@ -74,6 +105,12 @@ class Store extends Model
             'plan' => $this->plan,
             'plan_expires_at' => $this->plan_expires_at?->toIso8601String(),
             'max_members' => $this->max_members,
+            'subscription' => [
+                'status' => $this->subscriptionStatus(),
+                'expires_at' => $this->plan_expires_at?->toIso8601String(),
+                'grace_until' => $this->graceUntil()?->toIso8601String(),
+                'sales_blocked' => $this->salesBlocked(),
+            ],
         ];
     }
 }

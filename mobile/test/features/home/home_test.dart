@@ -1,5 +1,6 @@
 import 'package:sellam_now/core/format/fcfa.dart';
 import 'package:sellam_now/features/home/home_screen.dart';
+import 'package:sellam_now/features/home/subscription_banner.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -16,6 +17,8 @@ Map<String, dynamic> dashJson({String period = 'today', bool mine = false}) => {
     {'id': 's1', 'number': 'R-000125', 'net': 6500, 'status': 'PARTIALLY_PAID', 'customer': 'Marie Mboko', 'sold_at': '2026-12-01T10:00:00Z'},
   ],
   'scope': mine ? 'mine' : 'store',
+  if (!mine) 'gross_profit': 31000,
+  if (!mine) 'margin_coverage_percent': 80,
   if (!mine) ...{
     'debts_remaining': 20500,
     'customers_with_debt': 3,
@@ -51,6 +54,29 @@ void main() {
     expect(find.text('R-000125 · Marie Mboko'), findsOneWidget);
     await scrollTo(tester, 'Sucre');
     expect(find.text('Rupture'), findsOneWidget);
+  });
+
+  testWidgets('propriétaire : bénéfice brut estimé et part couverte', (tester) async {
+    await openHome(tester);
+    await scrollTo(tester, 'calculé sur 80 % de vos ventes');
+    expect(tester.widget<Text>(find.byKey(const Key('profit'))).data, 'Bénéfice brut estimé : ${formatFcfa(31000)}');
+  });
+
+  testWidgets('abonnement expiré : bandeau et bouton WhatsApp', (tester) async {
+    final env = TestEnv();
+    await env.loggedIn();
+    env.server
+      ..on('GET /dashboard?period=today', (_) => (200, dashJson()))
+      ..on('GET /me', (_) {
+        final me = meJson();
+        (me['store'] as Map)['subscription'] = {'status': 'expired', 'sales_blocked': true};
+        return (200, me);
+      });
+    await env.pump(tester);
+    await settle(tester);
+    expect(find.text(expiredTitle), findsOneWidget);
+    await tapText(tester, 'Contacter Ladons');
+    expect(env.opened.last.host, 'wa.me');
   });
 
   testWidgets('filtre de période : la semaine', (tester) async {

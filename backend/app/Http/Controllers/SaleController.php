@@ -74,6 +74,10 @@ class SaleController extends Controller
                 : ApiError::make('id_taken', 'Identifiant déjà utilisé.', 409);
         }
 
+        if (CurrentStore::get()->salesBlocked()) {
+            return ApiError::make('subscription_expired', 'Votre abonnement a expiré : les nouvelles ventes sont bloquées. Contactez Ladons pour le renouveler.', 403);
+        }
+
         $sale = SaleService::create(CurrentStore::get(), $request->user()->id, $data);
         if ($sale instanceof JsonResponse) {
             return $sale;

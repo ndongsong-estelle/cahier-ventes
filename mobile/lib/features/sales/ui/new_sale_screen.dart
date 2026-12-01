@@ -13,6 +13,7 @@ import '../../products/products_api.dart';
 import '../../products/ui/product_picture.dart';
 import '../cart.dart';
 import '../sale_queue.dart';
+import '../../home/subscription_banner.dart';
 import 'quick_product_sheet.dart';
 
 const createProductLabel = '+ Créer un nouvel article';
@@ -124,6 +125,10 @@ class _NewSaleScreenState extends ConsumerState<NewSaleScreen> {
                 onTap: () => context.push(Routes.pending),
               ),
             ),
+          const Padding(
+            padding: EdgeInsets.symmetric(horizontal: 12),
+            child: SubscriptionBanner(),
+          ),
           Padding(
             padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
             child: TextField(

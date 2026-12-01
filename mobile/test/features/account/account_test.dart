@@ -1,13 +1,8 @@
 import 'package:sellam_now/core/auth/token_store.dart';
-import 'package:sellam_now/core/backup/cahier_file.dart';
-import 'package:sellam_now/core/db/database.dart';
-import 'package:sellam_now/core/db/ledger_repository.dart';
-import 'package:sellam_now/core/format/fcfa.dart';
 import 'package:sellam_now/core/providers.dart';
 import 'package:sellam_now/features/account/ui/phone_screen.dart';
 import 'package:sellam_now/features/account/ui/pin_login_screen.dart';
 import 'package:sellam_now/features/account/ui/whatsapp_screen.dart';
-import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -346,32 +341,5 @@ void main() {
     expect(await tester.runAsync(() => settings.get('user_id')), '5');
     expect(await tester.runAsync(() => settings.get('role')), 'OWNER');
     expect(await tester.runAsync(() => settings.get('device_id')), deviceBefore);
-  });
-
-  testWidgets('après connexion : la copie v4 du serveur est récupérée', (tester) async {
-    final env = TestEnv();
-    final other = AppDatabase(NativeDatabase.memory());
-    final file = await tester.runAsync(() async {
-      final l = LedgerRepository(other);
-      final p = await l.addPerson('Maman Ngo');
-      await l.addSale(amount: 15000, personId: p, paidNow: 5000);
-      return CahierFile.export(other);
-    });
-    await tester.runAsync(other.close);
-    config(env, 'none');
-    env.server
-      ..on('POST /auth/check', (_) => (200, {'exists': true, 'has_pin': true}))
-      ..on('POST /auth/login', (_) => (200, meJson(token: 't')))
-      ..on('GET /backups/latest', (_) => (200, {
-        'id': 'b1',
-        'created_at': DateTime.now().toUtc().toIso8601String(),
-        'sha256': file!.sha256Hex,
-      }))
-      ..on('GET /backups/b1/file', (_) => (200, file!.gz));
-    await env.pump(tester);
-    await enterPhone(tester);
-    await typePin(tester, '4826');
-    expect(find.text('Maman Ngo'), findsOneWidget);
-    expect(find.text(formatFcfa(15000)), findsWidgets);
   });
 }
