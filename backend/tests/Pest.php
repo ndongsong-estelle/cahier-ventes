@@ -23,3 +23,20 @@ function account(?string $deviceId = null): array
 
     return [$user, $token, $store];
 }
+
+/** Ajoute un membre au magasin avec ce rôle et renvoie [user, token]. */
+function member(Store $store, string $role): array
+{
+    $user = User::factory()->create();
+    $store->users()->attach($user->id, ['role' => $role]);
+
+    return [$user, DeviceRegistrar::login($user, device())];
+}
+
+/** Requête authentifiée avec ce token (oublie l'utilisateur de la requête précédente). */
+function api($test, string $token)
+{
+    app('auth')->forgetGuards();
+
+    return $test->withToken($token);
+}

@@ -39,6 +39,15 @@ return [
             'report' => false,
         ],
 
+        // Photos d'articles et logos : privés, servis seulement par URL signée temporaire.
+        'media' => [
+            'driver' => 'local',
+            'root' => storage_path('app/media'),
+            'serve' => false,
+            'throw' => false,
+            'report' => false,
+        ],
+
         'local' => [
             'driver' => 'local',
             'root' => storage_path('app/private'),

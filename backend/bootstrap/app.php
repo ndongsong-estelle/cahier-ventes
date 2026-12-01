@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Middleware\AddServerTime;
+use App\Http\Middleware\ResolveStore;
 use App\Http\Middleware\TouchDevice;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
@@ -16,7 +17,7 @@ return Application::configure(basePath: dirname(__DIR__))
     )
     ->withMiddleware(function (Middleware $middleware): void {
         $middleware->api(prepend: [AddServerTime::class]);
-        $middleware->alias(['touch.device' => TouchDevice::class]);
+        $middleware->alias(['touch.device' => TouchDevice::class, 'store' => ResolveStore::class]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {
         $exceptions->shouldRenderJsonWhen(fn (Request $request) => $request->is('api/*') || $request->expectsJson());

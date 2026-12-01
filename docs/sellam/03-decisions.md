@@ -79,3 +79,7 @@ si l'audit montre qu'il s'adapte en moins d'un ticket, sinon retiré et noté.
 - 2026-12-01 — S-02 — Le statut WhatsApp vérifié remet la session une seule fois (la demande passe à "used") ; le lien wa.me contient le code, c'est l'expéditeur vérifié par Meta qui prouve le numéro.
 - 2026-12-01 — S-02 — Anciennes routes /auth/otp/* et /auth/pin/reset retirées (remplacées par /auth/sms/* et le code provisoire du support) ; users.shop_name gardé nullable jusqu'à S-14.
 - 2026-12-01 — S-02 — Mode sans vérification : création de compte = numéro + code secret seulement ; le nom du magasin se change ensuite (pas de formulaire long).
+- 2026-12-01 — S-03 — Le vendeur (SELLER) peut créer un article depuis une vente et un client pour une vente à crédit, mais ne modifie ni prix ni stock ; MANAGER ne voit jamais la marge dans le MVP (pas de réglage magasin pour l'instant).
+- 2026-12-01 — S-03 — Accepter une invitation supprime le « Mon magasin » créé automatiquement s'il est resté vide (seul membre, aucune donnée), pour que le magasin d'invitation soit le seul affiché.
+- 2026-12-01 — S-03 — La limite max_members compte les membres et les invitations en attente ; supprimer le compte du propriétaire confie le magasin au plus ancien gérant (sinon au plus ancien membre).
+- 2026-12-01 — S-03 — Logo et photos : disque privé « media », servis par URL signée valable 12 h.

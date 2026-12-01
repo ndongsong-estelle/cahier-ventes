@@ -5,6 +5,7 @@
 | S-00 | Fait | docs v4 archivées ; AUDIT.md (réutiliser / adapter / retirer + schéma cible). Session cloud : PHP OK, Flutter impossible (Dart SDK et pub.dev bloqués par le proxy) : la CI est l'arbitre des tests mobiles |
 | S-01 | Fait | Sellam Now (label, cm.ladons.sellamnow, paquet Dart sellam_now), tokens Ladons, Instrument Sans + Bitter, icône provisoire, démarrage navy « par Ladons », montants « 15 000 FCFA » ; test du thème + test grep des couleurs |
 | S-02 | Fait | otp_verifications, settings (cache 60 s), stores + store_user, GET /auth/config, WhatsApp init/status/webhook (challenge, signature, idempotence), simulation (pilote log), SMS send/verify, mode sans vérification et passages ; 33 tests auth (4 configurations, rejeu, expiration, blocage) |
+| S-03 | Fait | store_invitations (7 jours), middleware store (magasin courant + permission), filtre global BelongsToStore, rôles OWNER/MANAGER/SELLER, modifier le magasin + logo privé (URL signée), collaborateurs, max_members ; 11 tests (isolation, droits par rôle) |
 
 ## Ce qui reste à faire pour Estha
 

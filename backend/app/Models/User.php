@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Support\Permissions;
 use App\Support\VerificationConfig;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
@@ -79,6 +80,8 @@ class User extends Authenticatable
             'user' => $this->toApi(),
             'store' => $store?->toApi(),
             'role' => $store?->pivot->role,
+            'permissions' => $store ? Permissions::for($store->pivot->role) : [],
+            'pending_invitations' => StoreInvitation::withoutGlobalScope('store')->pending()->where('phone', $this->phone)->count(),
             'must_change_pin' => $this->pin_is_temporary,
             // Mode sans vérification et pas encore de code secret : l'app le demande une fois.
             'needs_pin' => VerificationConfig::unverifiedMode() && $this->pin_hash === null,

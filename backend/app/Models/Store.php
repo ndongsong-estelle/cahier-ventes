@@ -4,6 +4,8 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 
 class Store extends Model
 {
@@ -14,6 +16,9 @@ class Store extends Model
     public const SELLER = 'SELLER';
 
     public const ROLES = [self::OWNER, self::MANAGER, self::SELLER];
+
+    /** Tables métier portant un store_id. */
+    public const DATA_TABLES = ['products', 'categories', 'customers', 'sales', 'payments', 'stock_movements'];
 
     protected $fillable = ['name', 'phone', 'address', 'city', 'logo_path', 'plan', 'plan_expires_at', 'max_members'];
 
@@ -39,6 +44,22 @@ class Store extends Model
         $store->users()->attach($user->id, ['role' => self::OWNER]);
 
         return $store;
+    }
+
+    /** "Mon magasin" jamais utilisé : seul membre et aucune donnée métier. */
+    public function isUnusedAutoStore(): bool
+    {
+        if ($this->users()->count() > 1) {
+            return false;
+        }
+        foreach (self::DATA_TABLES as $table) {
+            if (Schema::hasTable($table)
+                && DB::table($table)->where('store_id', $this->id)->exists()) {
+                return false;
+            }
+        }
+
+        return true;
     }
 
     public function toApi(): array

@@ -4,10 +4,14 @@ use App\Http\Controllers\Auth\AuthController;
 use App\Http\Controllers\Auth\VerificationController;
 use App\Http\Controllers\BackupController;
 use App\Http\Controllers\ConfigController;
+use App\Http\Controllers\InvitationController;
 use App\Http\Controllers\MeController;
+use App\Http\Controllers\MediaController;
+use App\Http\Controllers\StoreController;
 use App\Http\Controllers\TelemetryController;
 use Illuminate\Support\Facades\Route;
 
+Route::get('media/{path}', [MediaController::class, 'show'])->where('path', '.*')->name('media')->middleware('signed');
 Route::get('auth/config', [VerificationController::class, 'config']);
 Route::get('auth/whatsapp/status/{id}', [VerificationController::class, 'whatsappStatus'])->middleware('throttle:otp-poll');
 Route::get('webhook/whatsapp', [VerificationController::class, 'webhookVerify']);
@@ -33,6 +37,24 @@ Route::middleware(['auth:sanctum', 'touch.device', 'throttle:user'])->group(func
     Route::post('backups', [BackupController::class, 'store']);
     Route::get('backups/latest', [BackupController::class, 'latest']);
     Route::get('backups/{id}/file', [BackupController::class, 'file']);
+    Route::get('invitations', [InvitationController::class, 'index']);
+    Route::post('invitations/{id}/accept', [InvitationController::class, 'accept']);
+    Route::post('invitations/{id}/decline', [InvitationController::class, 'decline']);
+
+    Route::get('stores/current', [StoreController::class, 'show'])->middleware('store');
+    Route::middleware('store:store.update')->group(function () {
+        Route::put('stores/current', [StoreController::class, 'update']);
+        Route::post('stores/current/logo', [StoreController::class, 'logo']);
+        Route::delete('stores/current/logo', [StoreController::class, 'deleteLogo']);
+    });
+    Route::middleware('store:members.manage')->group(function () {
+        Route::get('stores/current/members', [StoreController::class, 'members']);
+        Route::post('stores/current/invitations', [StoreController::class, 'invite']);
+        Route::delete('stores/current/invitations/{id}', [StoreController::class, 'cancelInvitation']);
+        Route::put('stores/current/members/{userId}', [StoreController::class, 'updateMember']);
+        Route::delete('stores/current/members/{userId}', [StoreController::class, 'removeMember']);
+    });
+
     Route::post('events', [TelemetryController::class, 'events']);
     Route::post('answers', [TelemetryController::class, 'answers']);
     Route::post('errors', [TelemetryController::class, 'errors']);
