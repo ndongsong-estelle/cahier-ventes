@@ -1,30 +1,33 @@
-# Cahier de ventes — règles pour Claude Code
+# Sellam Now — règles pour Claude Code
 
-App Android de suivi des ventes pour petits commerçants camerounais. Chaque utilisateur a un compte
-(numéro + code secret). L'app marche sans internet après la connexion ; le serveur garde une copie du cahier.
-mobile/ = Flutter, backend/ = Laravel, docs/ = source de vérité, reference/ = code existant à réutiliser.
+Sellam Now est une app mobile de gestion commerciale pour petits commerçants camerounais, éditée par Ladons.
+Elle remplace le cahier de ventes : articles, stock, ventes, clients et dettes, reçus PDF, tableau de bord,
+plusieurs collaborateurs par magasin. Le dépôt contient déjà une première app ("Cahier de ventes", v4) :
+on la fait évoluer, on ne repart pas de zéro.
 
-## Simplicité d'abord
-Utilisatrice pressée, téléphone d'entrée de gamme, parfois peu à l'aise avec la lecture.
-Une action principale énorme par écran ; jamais de formulaire long ; seuls les mots du glossaire (docs/01) ;
-une icône par action ; vert = reçu, rouge = on vous doit, orange = une partie ; tout se corrige, "Annuler" après
-chaque enregistrement. Si ça demande une explication, simplifier ou retirer (noter dans DECISIONS.md).
+mobile/ = Flutter · backend/ = Laravel (API REST + MySQL) · docs/sellam/ = source de vérité.
+docs/archive-v4/ = ancienne spécification, à ne pas suivre (lecture seulement si l'audit en a besoin).
+
+## Ordre de lecture
+1. docs/sellam/04-backlog.md (le ticket en cours) ; 2. les sections que ce ticket indique dans
+01-specifications.md, 02-branding.md, 03-decisions.md. Rien d'autre.
 
 ## Méthode
-1. Suivre docs/04-backlog.md dans l'ordre. Pour chaque ticket, lire UNIQUEMENT les sections indiquées dans le ticket.
-2. Un ticket = un commit "T-XX: titre". Rien hors backlog.
-3. Jamais de question : choisir l'option la plus simple pour l'utilisatrice, l'écrire en une ligne dans
-   docs/DECISIONS.md, continuer. Blocage humain : contourner (mock, config), noter dans PROGRESS.md, continuer.
-4. Fini = critères d'acceptation testés et au vert. Lancer seulement les tests concernés pendant le travail
-   (`php artisan test --filter=...`, `flutter test test/chemin`), la suite complète une fois en fin de ticket.
-   Sorties courtes : `php artisan test --compact`, `flutter test -r compact`. Max 2 tentatives sur un avertissement de style.
-5. PROGRESS.md : une ligne par ticket, pas de journal détaillé.
-6. Ne pas lire ni afficher vendor/, node_modules/, build/, .dart_tool/, ni les fichiers *.g.dart générés.
-7. Locks commités, pas de mise à jour de dépendances hors ticket, aucun secret dans le dépôt.
+1. Tickets dans l'ordre, un ticket = un commit "S-XX: titre" + push sur main, puis vérifier la CI (gh api) et corriger si rouge.
+2. Jamais de question. Un point non couvert : option la plus simple pour le commerçant, une ligne dans
+   docs/sellam/03-decisions.md (section "Prises en autonomie"), continuer. Blocage humain : mock ou config,
+   noter dans PROGRESS.md "Ce qui reste à faire pour Estha", continuer.
+3. Réutiliser avant de réécrire. Supprimer du code seulement si l'audit (S-00) l'a classé "à retirer".
+4. Fini = critères testés, tests ciblés puis suite complète au vert (`php artisan test --compact`, `flutter test -r compact`),
+   `flutter analyze` sans erreur, Pint. Jamais de donnée statique, de bouton inactif ou de sauvegarde simulée dans un
+   écran déclaré fini.
+5. PROGRESS.md : une ligne par ticket. Ne pas lire vendor/, build/, .dart_tool/, *.g.dart.
 
 ## Invariants
-Montants en int FCFA ("15 000 F"), jamais de float. UUID v4 générés sur le téléphone (entités et événements).
-Le montant saisi fait foi. Ce qu'on vous doit est calculé, jamais stocké. Téléphones en +2376XXXXXXXX.
-Statistiques d'usage limitées à la liste blanche (docs/02), vérifiée par un test.
-Le tableau de bord ne lit jamais le contenu des copies du cahier.
-Textes en français, vouvoiement chaleureux, phrases courtes.
+- Le serveur fait foi : prix, remises, totaux, soldes, statuts et stocks sont recalculés par Laravel.
+- Montants en entiers FCFA (XAF), affichés "15 000 FCFA". Jamais de float.
+- Toute donnée métier est filtrée par store_id ET par l'appartenance de l'utilisateur au magasin, avec contrôle du rôle.
+- Ventes, paiements, mouvements de stock : jamais supprimés ni écrasés ; annulation et remboursement = opérations inverses.
+- Stock : track_stock=false et stock_quantity=NULL (non suivi) ≠ track_stock=true et stock_quantity=0 (rupture).
+- Identifiants UUID générés par l'app pour articles, clients, ventes, paiements (idempotence des envois).
+- Interface en français, vouvoiement, couleurs et polices de 02-branding.md uniquement.

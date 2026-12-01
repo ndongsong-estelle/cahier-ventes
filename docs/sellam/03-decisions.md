@@ -1,0 +1,74 @@
+# 03 — Décisions (les "points à confirmer" du PDF, tranchés pour permettre l'autonomie)
+
+## Produit
+- Prix de vente strictement > 0. Quantités entières.
+- Stock suivi à 0 : autorisé, affiché "Rupture", vente bloquée ; OWNER/MANAGER peuvent corriger le stock depuis la vente.
+- Remise : montant fixe ou %. Le % est converti en FCFA arrondi à l'entier inférieur ; remise ≤ total brut.
+- Annulation : OWNER/MANAGER, motif obligatoire, restaure le stock, crée les remboursements nécessaires, garde l'historique.
+- Reçu de vente numéroté par magasin (R-000125). Pas de "facture fiscale" dans le MVP.
+- Paiement supérieur au solde : refusé avec le montant maximal affiché.
+- Prix d'achat visible et modifiable par OWNER et MANAGER seulement.
+- Tableau de bord : OWNER et MANAGER voient tout le magasin ; SELLER voit uniquement ses propres ventes du jour.
+- Un utilisateur peut appartenir à plusieurs magasins (store_user) ; l'interface du MVP utilise le premier, sans sélecteur.
+
+## Compte
+- Connexion = vérification du numéro à chaque nouvel appareil ; session longue (token Sanctum) ; pas de code PIN.
+- Deux canaux activables indépendamment, sans nouvelle version de l'app :
+  whatsapp_enabled (Reverse OTP WhatsApp) et sms_enabled (code reçu par SMS, module de reference/).
+  Valeurs par défaut dans .env (OTP_WHATSAPP_ENABLED=false, OTP_SMS_ENABLED=false), modifiables à chaud depuis /admin
+  (table settings, cache 60 s). L'app lit GET /api/auth/config au lancement :
+  WhatsApp seul -> "Vérifier avec WhatsApp" ; SMS seul -> code par SMS ;
+  les deux -> WhatsApp d'abord, lien "Pas de WhatsApp ? Recevoir un code par SMS" ;
+  aucun -> mode SANS VÉRIFICATION (ci-dessous).
+  Couper un canal : les demandes en cours expirent normalement, les nouvelles suivent la nouvelle configuration.
+- Mode sans vérification du numéro (les deux canaux coupés) :
+  * ne vérifie pas le numéro, mais protège quand même le compte : à la création, l'utilisateur choisit un code secret de
+    4 chiffres (saisi deux fois, codes faibles refusés : 0000, 1234, 1111…) ; la connexion demande numéro + code secret.
+    Sans ce code, n'importe qui pourrait ouvrir le magasin de quelqu'un d'autre en tapant son numéro.
+  * Code stocké en bcrypt ; 5 erreurs -> blocage 15 min ; code oublié -> l'utilisateur contacte le support sur WhatsApp,
+    l'admin donne un code provisoire (à changer à la connexion suivante). Réutiliser le code existant de la v4.
+  * phone_verified_at reste vide ; /admin affiche "Numéro non vérifié" sur ces comptes.
+  * Couper les deux canaux dans /admin demande une confirmation explicite ("Les nouveaux comptes ne seront plus vérifiés").
+- Passages d'un mode à l'autre :
+  * Un compte avec code secret, quand un canal est réactivé : se connecte par vérification (le code secret n'est plus
+    demandé) ; à sa prochaine connexion sur un nouvel appareil, son numéro est vérifié et phone_verified_at rempli.
+    L'admin peut aussi marquer un numéro comme vérifié.
+  * Un compte sans code secret, quand on passe en mode sans vérification : sur l'appareil où il est déjà connecté, l'app
+    lui demande une fois de choisir un code secret. S'il se connecte sur un nouvel appareil sans en avoir, il passe par
+    le support (code provisoire).
+- Le code secret n'existe qu'en mode sans vérification : avec un canal actif, aucune étape en plus pour l'utilisateur.
+- Reverse OTP : l'app ouvre wa.me/{numéro_business}?text=SELLAM-{code}. Le webhook vérifie la signature Meta
+  (X-Hub-Signature-256), compare le numéro expéditeur au numéro saisi et le code haché, puis passe à "verified".
+  L'app interroge /status toutes les 2 s pendant 10 min au plus.
+- Pilote "log" (développement et tests, interdit en production) : codes écrits dans laravel.log et route de simulation
+  du webhook. Le Reverse OTP ne peut pas être testé de bout en bout dans le cloud : tests avec webhooks simulés.
+- Le code secret de la v4 sert uniquement au mode sans vérification ; le module SMS est conservé comme canal.
+- Invitation : OWNER saisit numéro + rôle ; la personne s'inscrit ou se connecte avec ce numéro et voit l'invitation à
+  accepter. Invitation valable 7 jours.
+
+## Ajouts au MVP (après analyse d'eStock)
+- Marge : sur les articles qui ont un prix d'achat, le tableau de bord OWNER affiche le bénéfice brut estimé de la
+  période (Σ (prix vendu − prix d'achat) × qté, prix d'achat copié dans sale_items au moment de la vente) et la part des
+  ventes couverte ("calculé sur 80 % de vos ventes"). Jamais visible pour MANAGER sans autorisation du magasin, jamais pour SELLER.
+- Export : OWNER exporte les ventes, paiements et dettes d'une période en CSV (séparateur ;, UTF-8 avec BOM pour Excel)
+  et en PDF récapitulatif.
+- Abonnement géré à la main, comme eStock : stores.plan (essai | actif | expiré) et plan_expires_at, modifiables dans
+  /admin. Essai de 30 jours à la création. Expiré : bandeau "Votre abonnement a expiré" avec bouton WhatsApp vers le
+  support ; consultation et encaissement des dettes toujours possibles, nouvelles ventes bloquées après 7 jours de grâce.
+  Aucun paiement intégré dans le MVP.
+- Collaborateur supplémentaire : limite configurable par magasin (max_members, défaut 3), modifiable dans /admin.
+
+## Réseau
+- En ligne d'abord : les écrans lisent l'API ; un cache local (Drift) affiche les dernières données quand le réseau manque.
+- Ventes et paiements saisis sans réseau (ou en échec) restent dans une file locale "En attente d'envoi", visibles et
+  renvoyés automatiquement avec leur UUID comme clé d'idempotence. Si le serveur refuse (stock insuffisant, etc.), la
+  vente passe "Refusée" avec la raison et une action pour la corriger. Création d'article dans une vente : même file.
+- Double clic : bouton désactivé pendant l'envoi + idempotence serveur.
+
+## Ce qu'on garde de la v4
+CI GitHub, signature Android, scripts d'environnement, tableau d'admin et page de confidentialité (adaptés aux nouvelles
+données), copie de sécurité inutile désormais (données sur le serveur) : à retirer. Le suivi d'usage : conservé seulement
+si l'audit montre qu'il s'adapte en moins d'un ticket, sinon retiré et noté.
+
+## Prises en autonomie
+(date — ticket — décision — raison)
