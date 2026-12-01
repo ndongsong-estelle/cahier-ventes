@@ -9,7 +9,7 @@ const _method = ['cash', 'orange_money', 'momo'];
 const Map<String, Map<String, Object>> whitelist = {
   'app_opened': {},
   'tab_viewed': {
-    'tab': ['today', 'debts', 'articles'],
+    'tab': ['today', 'debts', 'articles', 'more'],
   },
   'sale_started': {},
   'sale_saved': {

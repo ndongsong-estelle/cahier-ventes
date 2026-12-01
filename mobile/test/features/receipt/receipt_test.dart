@@ -10,11 +10,9 @@ void main() {
     'Reçu : boutique, articles, montant, reçu, reste, Merci ; Envoyer et WhatsApp',
     (tester) async {
       final env = TestEnv();
-      final opened = <Uri>[];
+      final opened = env.opened;
       await env.loggedIn();
-      await env.pumpWith(tester, [
-        urlOpenerProvider.overrideWithValue((u) async => opened.add(u)),
-      ]);
+      await env.pump(tester);
       final l = env.container.read(ledgerProvider);
       await tester.runAsync(() async {
         final robe = await l.addArticle(name: 'Robe', price: 15000);

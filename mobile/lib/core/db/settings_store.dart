@@ -7,6 +7,9 @@ abstract final class SettingKey {
   static const userId = 'user_id';
   static const phone = 'phone';
   static const shopName = 'shop_name';
+  static const storeId = 'store_id';
+  static const role = 'role';
+  static const permissions = 'permissions';
   static const shopPhone = 'shop_phone';
   static const weeklySummary = 'weekly_summary';
   static const pinOnOpen = 'pin_on_open';

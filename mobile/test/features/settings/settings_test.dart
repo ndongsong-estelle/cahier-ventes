@@ -2,6 +2,7 @@ import 'package:sellam_now/core/auth/pin_lock.dart';
 import 'package:sellam_now/core/auth/token_store.dart';
 import 'package:sellam_now/core/db/settings_store.dart';
 import 'package:sellam_now/core/providers.dart';
+import 'package:sellam_now/features/account/ui/phone_screen.dart';
 import 'package:sellam_now/features/settings/settings_providers.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -135,7 +136,7 @@ void main() {
     env.server.on('POST /auth/logout', (_) => (200, {'ok': true}));
     await tapText(tester, 'Se déconnecter');
     await tapText(tester, 'Se déconnecter');
-    expect(find.text('Votre cahier de ventes'), findsOneWidget);
+    expect(find.text(welcomeText), findsOneWidget);
     expect(await env.tokens.read(SecureKey.token), isNull);
     expect(
       await tester.runAsync(
@@ -162,7 +163,7 @@ void main() {
     await tester.enterText(find.byType(TextField), '4826');
     await tester.tap(find.widgetWithText(FilledButton, 'Supprimer'));
     await settle(tester);
-    expect(find.text('Votre cahier de ventes'), findsOneWidget);
+    expect(find.text(welcomeText), findsOneWidget);
     expect(
       await tester.runAsync(
         () => env.container.read(ledgerProvider).saleLines(),

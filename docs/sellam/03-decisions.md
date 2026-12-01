@@ -83,3 +83,6 @@ si l'audit montre qu'il s'adapte en moins d'un ticket, sinon retiré et noté.
 - 2026-12-01 — S-03 — Accepter une invitation supprime le « Mon magasin » créé automatiquement s'il est resté vide (seul membre, aucune donnée), pour que le magasin d'invitation soit le seul affiché.
 - 2026-12-01 — S-03 — La limite max_members compte les membres et les invitations en attente ; supprimer le compte du propriétaire confie le magasin au plus ancien gérant (sinon au plus ancien membre).
 - 2026-12-01 — S-03 — Logo et photos : disque privé « media », servis par URL signée valable 12 h.
+- 2026-12-01 — S-04 — Navigation : un 4e onglet « Plus » (magasin, collaborateurs, invitations, réglages, déconnexion) en attendant la barre des maquettes (S-06/S-08/S-12).
+- 2026-12-01 — S-04 — Attente WhatsApp : icône fixe plutôt qu'une animation sans fin ; le statut est relu toutes les 2 s pendant 10 min, puis « Recommencer ».
+- 2026-12-01 — S-04 — Un compte qui existe sans code secret (mode sans vérification) voit un bouton « Contacter l'aide » au lieu d'un écran de création.

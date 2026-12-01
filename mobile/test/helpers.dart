@@ -109,6 +109,7 @@ class TestEnv {
       ),
     ),
     filePickerProvider.overrideWithValue(picker),
+    urlOpenerProvider.overrideWithValue((uri) async => opened.add(uri)),
   ];
 
   final picker = FakePicker();
@@ -133,14 +134,23 @@ class TestEnv {
   }
 
   /// Connecte d'avance (token + user_id), comme après un premier lancement.
-  Future<void> loggedIn({String userId = '1'}) async {
+  Future<void> loggedIn({
+    String userId = '1',
+    String role = 'OWNER',
+    List<String>? permissions,
+  }) async {
     await tokens.write(SecureKey.token, 'tok');
     final s = ProviderContainer(overrides: overrides)
         .read(settingsStoreProvider);
     await s.set('user_id', userId);
     await s.set('shop_name', 'Chez Awa');
     await s.set('phone', '+237690123456');
+    await s.set('role', role);
+    await s.set('permissions', (permissions ?? permissionsFor(role)).join(','));
   }
+
+  /// URL ouvertes (WhatsApp, appel) à la place du vrai lanceur.
+  final opened = <Uri>[];
 }
 
 /// pumpAndSettle avec les attentes de la base réelle.
@@ -156,8 +166,76 @@ Future<void> settle(WidgetTester tester) async {
 Map<String, dynamic> userJson({int id = 1, String shop = 'Chez Awa'}) => {
   'id': id,
   'phone': '+237690123456',
-  'shop_name': shop,
+  'name': null,
   'phone_verified': false,
+  'has_pin': true,
+};
+
+/// Permissions renvoyées par le serveur pour chaque rôle (App\Support\Permissions).
+List<String> permissionsFor(String role) => switch (role) {
+  'OWNER' => [
+    ...permissionsFor('MANAGER'),
+    'store.update',
+    'members.manage',
+    'margin',
+    'export',
+  ],
+  'MANAGER' => [
+    'products.view',
+    'products.create',
+    'products.update',
+    'stock.adjust',
+    'purchase_price',
+    'sales.view_all',
+    'sales.create',
+    'sales.cancel',
+    'payments.create',
+    'customers.view',
+    'customers.create',
+    'customers.update',
+    'dashboard.store',
+  ],
+  _ => [
+    'products.view',
+    'products.create',
+    'sales.create',
+    'payments.create',
+    'customers.view',
+    'customers.create',
+  ],
+};
+
+Map<String, dynamic> storeJson({String name = 'Chez Awa', int id = 1}) => {
+  'id': id,
+  'name': name,
+  'phone': '+237690123456',
+  'address': null,
+  'city': 'Yaoundé',
+  'has_logo': false,
+  'logo_url': null,
+  'plan': 'essai',
+  'plan_expires_at': null,
+  'max_members': 3,
+};
+
+/// Réponse de /me (et, avec token, d'une connexion).
+Map<String, dynamic> meJson({
+  String? token,
+  int id = 1,
+  String role = 'OWNER',
+  String shop = 'Chez Awa',
+  bool mustChangePin = false,
+  bool needsPin = false,
+  int invitations = 0,
+}) => {
+  'token': ?token,
+  'user': userJson(id: id),
+  'store': storeJson(name: shop),
+  'role': role,
+  'permissions': permissionsFor(role),
+  'pending_invitations': invitations,
+  'must_change_pin': mustChangePin,
+  'needs_pin': needsPin,
 };
 
 /// Touche le dernier widget qui porte ce texte (après l'avoir fait défiler à l'écran).

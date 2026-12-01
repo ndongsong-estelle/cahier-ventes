@@ -1,42 +1,33 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/api/api_client.dart';
+import '../../core/auth/auth_api.dart';
 
-enum OtpPurpose { create, reset }
-
-/// Ce que l'on sait pendant le parcours C1 → C2/C3.
+/// Ce que l'on sait pendant le parcours de connexion.
 class AccountFlow {
   const AccountFlow({
     this.phone = '',
+    this.config = const AuthConfig(mode: 'none'),
     this.exists = false,
-    this.otpRequired = false,
-    this.otpTicket,
-    this.purpose = OtpPurpose.create,
     this.temporaryPin,
   });
 
   final String phone;
+  final AuthConfig config;
   final bool exists;
-  final bool otpRequired;
-  final String? otpTicket;
-  final OtpPurpose purpose;
 
-  /// Code provisoire donné par Estha, à remplacer juste après la connexion.
+  /// Code provisoire donné par l'aide, à remplacer juste après la connexion.
   final String? temporaryPin;
 
   AccountFlow copyWith({
     String? phone,
+    AuthConfig? config,
     bool? exists,
-    bool? otpRequired,
-    String? otpTicket,
-    OtpPurpose? purpose,
     String? temporaryPin,
   }) => AccountFlow(
     phone: phone ?? this.phone,
+    config: config ?? this.config,
     exists: exists ?? this.exists,
-    otpRequired: otpRequired ?? this.otpRequired,
-    otpTicket: otpTicket ?? this.otpTicket,
-    purpose: purpose ?? this.purpose,
     temporaryPin: temporaryPin ?? this.temporaryPin,
   );
 }
@@ -74,7 +65,13 @@ String messageFor(ApiException e) {
     'locked' => e.message ?? "Trop d'essais. Réessayez dans 15 minutes.",
     'invalid_phone' => 'Ce numéro ne semble pas correct.',
     'phone_taken' => 'Ce numéro a déjà un compte. Connectez-vous.',
-    'wrong_otp' => 'Ce code ne marche pas. Vérifiez le SMS.',
+    'wrong_code' => 'Ce code ne marche pas. Vérifiez le SMS.',
+    'expired' => 'Ce code a expiré. Demandez-en un nouveau.',
+    'too_soon' => 'Patientez une minute avant de demander un nouveau code.',
+    'no_pin' =>
+      "Ce compte n'a pas de code secret. Contactez l'aide sur WhatsApp.",
+    'channel_disabled' ||
+    'verification_required' => 'La connexion a changé. Recommencez, s’il vous plaît.',
     _ => e.message ?? 'Un problème est survenu. Réessayez.',
   };
 }

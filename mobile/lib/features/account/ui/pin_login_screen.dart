@@ -1,15 +1,14 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:url_launcher/url_launcher.dart';
 
 import '../../../core/api/api_client.dart';
 import '../../../core/auth/session.dart';
-import '../../../core/config/app_config.dart';
 import '../../../core/providers.dart';
-import '../../../core/router/router.dart';
 import '../account_flow.dart';
+import 'support.dart';
 import 'widgets.dart';
+
+const forgotPinText = 'Code oublié ?';
 
 /// C3. Se connecter.
 class PinLoginScreen extends ConsumerStatefulWidget {
@@ -61,35 +60,13 @@ class _PinLoginScreenState extends ConsumerState<PinLoginScreen> {
     }
   }
 
-  Future<void> _forgot() async {
-    final flow = ref.read(accountFlowProvider);
-    if (flow.otpRequired) {
-      try {
-        await ref.read(authApiProvider).sendOtp(flow.phone);
-        ref
-            .read(accountFlowProvider.notifier)
-            .update((f) => f.copyWith(purpose: OtpPurpose.reset));
-        if (mounted) context.push(Routes.accountSms);
-      } on ApiException catch (e) {
-        setState(() => _error = messageFor(e));
-      }
-      return;
-    }
-    final number =
-        (ref.read(supportWhatsappProvider) ?? AppConfig.supportWhatsapp)
-            .replaceAll(RegExp(r'\D'), '');
-    final text = Uri.encodeComponent(
-      "Bonjour, j'ai oublié mon code secret. Mon numéro : ${flow.phone}",
-    );
-    await launchUrl(
-      Uri.parse('https://wa.me/$number?text=$text'),
-      mode: LaunchMode.externalApplication,
-    );
-  }
+  Future<void> _forgot() => contactSupport(
+    ref,
+    "Bonjour, j'ai oublié mon code secret Sellam Now. Mon numéro : ${ref.read(accountFlowProvider).phone}",
+  );
 
   @override
   Widget build(BuildContext context) {
-    final otp = ref.watch(accountFlowProvider.select((f) => f.otpRequired));
     return Scaffold(
       appBar: AppBar(title: const Text('Se connecter')),
       body: ListView(
@@ -114,11 +91,7 @@ class _PinLoginScreenState extends ConsumerState<PinLoginScreen> {
           const SizedBox(height: 8),
           TextButton(
             onPressed: _forgot,
-            child: Text(
-              otp
-                  ? 'Code oublié ?'
-                  : 'Code oublié ? Contactez l\'aide sur WhatsApp',
-            ),
+            child: const Text(forgotPinText),
           ),
         ],
       ),

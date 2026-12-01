@@ -6,15 +6,20 @@ import '../../features/account/ui/new_pin_screen.dart';
 import '../../features/account/ui/otp_screen.dart';
 import '../../features/account/ui/phone_screen.dart';
 import '../../features/account/ui/pin_login_screen.dart';
+import '../../features/account/ui/whatsapp_screen.dart';
 import '../../features/articles/ui/article_screen.dart';
 import '../../features/articles/ui/articles_screen.dart';
 import '../../features/bilan/ui/bilan_screen.dart';
 import '../../features/debts/ui/debts_screen.dart';
 import '../../features/debts/ui/person_screen.dart';
+import '../../features/more/more_screen.dart';
 import '../../features/receipt/ui/receipt_screen.dart';
 import '../../features/sale/ui/sale_detail_screen.dart';
 import '../../features/sell/ui/sell_screen.dart';
 import '../../features/settings/ui/settings_screen.dart';
+import '../../features/store/ui/invitations_screen.dart';
+import '../../features/store/ui/members_screen.dart';
+import '../../features/store/ui/store_screen.dart';
 import '../../features/settings/ui/technical_screen.dart';
 import '../../features/today/ui/today_screen.dart';
 import '../auth/session.dart';
@@ -25,6 +30,7 @@ abstract final class Routes {
   static const loading = '/chargement';
   static const account = '/compte';
   static const accountSms = '/compte/sms';
+  static const accountWhatsapp = '/compte/whatsapp';
   static const accountCreate = '/compte/creer';
   static const accountPin = '/compte/code';
   static const accountNewPin = '/compte/nouveau-code';
@@ -32,6 +38,10 @@ abstract final class Routes {
   static const debts = '/on-me-doit';
   static const articles = '/articles';
   static const settings = '/reglages';
+  static const more = '/plus';
+  static const store = '/magasin';
+  static const members = '/collaborateurs';
+  static const invitations = '/invitations';
   static const technical = '/reglages/technique';
   static const sell = '/vendre';
   static const bilan = '/bilan';
@@ -60,7 +70,7 @@ GoRouter buildRouter({
         case SessionStatus.loggedOut:
           return inAccount ? null : Routes.account;
         case SessionStatus.loggedIn:
-          if (s.mustChangePin) {
+          if (s.mustChangePin || s.needsPin) {
             return here == Routes.accountNewPin ? null : Routes.accountNewPin;
           }
           return inAccount || here == Routes.loading ? Routes.today : null;
@@ -76,6 +86,7 @@ GoRouter buildRouter({
         builder: (_, _) => const PhoneScreen(),
         routes: [
           GoRoute(path: 'sms', builder: (_, _) => const OtpScreen()),
+          GoRoute(path: 'whatsapp', builder: (_, _) => const WhatsAppScreen()),
           GoRoute(
             path: 'creer',
             builder: (_, _) => const CreateAccountScreen(),
@@ -114,7 +125,18 @@ GoRouter buildRouter({
               ),
             ],
           ),
+          StatefulShellBranch(
+            routes: [
+              GoRoute(path: Routes.more, builder: (_, _) => const MoreScreen()),
+            ],
+          ),
         ],
+      ),
+      GoRoute(path: Routes.store, builder: (_, _) => const StoreScreen()),
+      GoRoute(path: Routes.members, builder: (_, _) => const MembersScreen()),
+      GoRoute(
+        path: Routes.invitations,
+        builder: (_, _) => const InvitationsScreen(),
       ),
       GoRoute(
         path: Routes.settings,

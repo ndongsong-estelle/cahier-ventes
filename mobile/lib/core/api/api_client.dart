@@ -79,6 +79,23 @@ class ApiClient {
   Future<Map<String, dynamic>> patch(String path, [Object? body]) =>
       _send(() => dio.patch<Object>(path, data: body));
 
+  Future<Map<String, dynamic>> put(String path, [Object? body]) =>
+      _send(() => dio.put<Object>(path, data: body));
+
+  /// Envoi d'un fichier (photo, logo) en multipart.
+  Future<Map<String, dynamic>> upload(
+    String path, {
+    required String field,
+    required String filePath,
+    Map<String, Object?> fields = const {},
+  }) async {
+    final form = FormData.fromMap({
+      ...fields,
+      field: await MultipartFile.fromFile(filePath),
+    });
+    return _send(() => dio.post<Object>(path, data: form));
+  }
+
   Future<Map<String, dynamic>> delete(String path, [Object? body]) =>
       _send(() => dio.delete<Object>(path, data: body));
 

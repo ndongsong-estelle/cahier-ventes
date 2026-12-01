@@ -8,7 +8,7 @@ import '../../../core/providers.dart';
 import '../account_flow.dart';
 import 'widgets.dart';
 
-/// Nouveau code secret : après un code provisoire, ou après "Code oublié ?" par SMS.
+/// Nouveau code secret : après un code provisoire, ou premier code (passage en mode sans vérification).
 class NewPinScreen extends ConsumerStatefulWidget {
   const NewPinScreen({super.key});
 
@@ -43,20 +43,13 @@ class _NewPinScreenState extends ConsumerState<NewPinScreen> {
     setState(() => _busy = true);
     final flow = ref.read(accountFlowProvider);
     final session = ref.read(sessionProvider.notifier);
-    final api = ref.read(authApiProvider);
+    final first = ref.read(sessionProvider).needsPin;
     try {
-      if (ref.read(sessionProvider).isLoggedIn) {
-        await api.changePin(flow.temporaryPin ?? '', _pin.text);
-        session.pinChanged();
-      } else {
-        final result = await api.resetPin(
-          phone: flow.phone,
-          otpTicket: flow.otpTicket ?? '',
-          newPin: _pin.text,
-          device: await session.deviceInfo(),
-        );
-        await session.signedIn(result);
-      }
+      final me = await ref
+          .read(authApiProvider)
+          .changePin(first ? '' : flow.temporaryPin ?? '', _pin.text);
+      await session.applyMe(me);
+      session.pinChanged();
     } on ApiException catch (e) {
       if (mounted) setState(() => _error = messageFor(e));
     } finally {
@@ -71,6 +64,13 @@ class _NewPinScreenState extends ConsumerState<NewPinScreen> {
       body: ListView(
         padding: const EdgeInsets.all(24),
         children: [
+          if (ref.watch(sessionProvider.select((s) => s.needsPin))) ...[
+            const Text(
+              'Choisissez un code secret : il sera demandé pour ouvrir votre magasin sur un autre téléphone.',
+              style: TextStyle(fontSize: 17),
+            ),
+            const SizedBox(height: 16),
+          ],
           PinField(
             label: 'Choisissez un nouveau code secret',
             controller: _pin,

@@ -21,7 +21,6 @@ class CreateAccountScreen extends ConsumerStatefulWidget {
 }
 
 class _CreateAccountScreenState extends ConsumerState<CreateAccountScreen> {
-  final _shop = TextEditingController();
   final _pin = TextEditingController();
   final _pin2 = TextEditingController();
   bool _busy = false;
@@ -30,7 +29,6 @@ class _CreateAccountScreenState extends ConsumerState<CreateAccountScreen> {
 
   @override
   void dispose() {
-    _shop.dispose();
     _pin.dispose();
     _pin2.dispose();
     super.dispose();
@@ -39,8 +37,6 @@ class _CreateAccountScreenState extends ConsumerState<CreateAccountScreen> {
   String? _check() {
     final pin = _pin.text;
     return switch (true) {
-      _ when _shop.text.trim().length < 2 =>
-        'Écrivez le nom de votre boutique.',
       _ when !RegExp(r'^\d{4}$').hasMatch(pin) =>
         'Le code secret a 4 chiffres.',
       _ when isWeakPin(pin) => 'Choisissez un code plus difficile à deviner.',
@@ -64,10 +60,8 @@ class _CreateAccountScreenState extends ConsumerState<CreateAccountScreen> {
           .read(authApiProvider)
           .register(
             phone: flow.phone,
-            shopName: _shop.text.trim(),
             pin: _pin.text,
             device: await session.deviceInfo(),
-            otpTicket: flow.otpTicket,
           );
       await session.signedIn(result);
     } on ApiException catch (e) {
@@ -89,15 +83,9 @@ class _CreateAccountScreenState extends ConsumerState<CreateAccountScreen> {
       body: ListView(
         padding: const EdgeInsets.all(24),
         children: [
-          TextField(
-            controller: _shop,
-            textCapitalization: TextCapitalization.words,
-            maxLength: 60,
-            style: const TextStyle(fontSize: 22),
-            decoration: const InputDecoration(
-              labelText: 'Nom de votre boutique',
-              counterText: '',
-            ),
+          Text(
+            'Le code secret protège votre magasin : sans lui, personne ne peut l’ouvrir avec votre numéro.',
+            style: Theme.of(context).textTheme.bodyMedium,
           ),
           const SizedBox(height: 20),
           PinField(
@@ -109,9 +97,8 @@ class _CreateAccountScreenState extends ConsumerState<CreateAccountScreen> {
           if (_error != null) Notice(_error!),
           const SizedBox(height: 16),
           const Text(
-            'Une copie de votre cahier est gardée en sécurité pour que vous ne perdiez rien '
-            'si vous changez de téléphone. Nous voyons aussi comment l\'app est utilisée, '
-            'pour l\'améliorer.',
+            'Vos articles, ventes et clients sont gardés sur nos serveurs pour que vous ne perdiez rien '
+            'si vous changez de téléphone.',
             style: TextStyle(
               fontSize: AppSizes.bodyText,
               color: AppColors.muted,

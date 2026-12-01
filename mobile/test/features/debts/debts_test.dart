@@ -12,11 +12,9 @@ Future<(TestEnv, LedgerRepository, List<Uri>)> openDebts(
   Future<void> Function(LedgerRepository)? seed,
 }) async {
   final env = TestEnv();
-  final opened = <Uri>[];
+  final opened = env.opened;
   await env.loggedIn();
-  await env.pumpWith(tester, [
-    urlOpenerProvider.overrideWithValue((u) async => opened.add(u)),
-  ]);
+  await env.pump(tester);
   final ledger = env.container.read(ledgerProvider);
   if (seed != null) await tester.runAsync(() => seed(ledger));
   await tester.tap(find.text('On me doit'));

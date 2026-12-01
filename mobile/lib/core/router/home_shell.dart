@@ -19,7 +19,7 @@ class HomeShell extends ConsumerWidget {
         selectedIndex: shell.currentIndex,
         onDestinationSelected: (i) {
           trackWith(ref.read(telemetryProvider), 'tab_viewed', {
-            'tab': const ['today', 'debts', 'articles'][i],
+            'tab': const ['today', 'debts', 'articles', 'more'][i],
           });
           shell.goBranch(i, initialLocation: i == shell.currentIndex);
         },
@@ -38,6 +38,10 @@ class HomeShell extends ConsumerWidget {
             icon: Icon(Icons.inventory_2_outlined, size: 30),
             selectedIcon: Icon(Icons.inventory_2, size: 30),
             label: 'Mes articles',
+          ),
+          NavigationDestination(
+            icon: Icon(Icons.more_horiz, size: 30),
+            label: 'Plus',
           ),
         ],
       ),

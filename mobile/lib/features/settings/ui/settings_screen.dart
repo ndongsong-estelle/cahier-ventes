@@ -45,8 +45,8 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
     );
     if (name == null || name.length < 2 || name == current) return;
     try {
-      final user = await ref.read(authApiProvider).updateShopName(name);
-      await ref.read(sessionProvider.notifier).shopNameChanged(user.shopName);
+      final saved = await ref.read(authApiProvider).updateShopName(name);
+      await ref.read(sessionProvider.notifier).shopNameChanged(saved);
       ref.invalidate(settingsViewProvider);
     } on ApiException catch (e) {
       _say(_netMessage(e, 'changer le nom'));

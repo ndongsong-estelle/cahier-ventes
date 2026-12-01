@@ -1,4 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:sellam_now/features/account/ui/phone_screen.dart';
 
 import 'helpers.dart';
 
@@ -25,6 +26,6 @@ void main() {
   testWidgets('Pas connectée : écran du numéro', (tester) async {
     final env = TestEnv();
     await env.pump(tester);
-    expect(find.text('Votre cahier de ventes'), findsOneWidget);
+    expect(find.text(welcomeText), findsOneWidget);
   });
 }

@@ -17,18 +17,55 @@ class SessionState {
     this.shopName,
     this.phone,
     this.mustChangePin = false,
+    this.needsPin = false,
+    this.role,
+    this.permissions = const [],
+    this.pendingInvitations = 0,
     this.notice,
   });
 
   final SessionStatus status;
+
+  /// Nom du magasin courant.
   final String? shopName;
   final String? phone;
   final bool mustChangePin;
+
+  /// Mode sans vérification et pas encore de code secret : demandé une fois.
+  final bool needsPin;
+
+  /// OWNER | MANAGER | SELLER
+  final String? role;
+  final List<String> permissions;
+  final int pendingInvitations;
 
   /// Message à afficher sur C1 (ex. compte ouvert ailleurs).
   final String? notice;
 
   bool get isLoggedIn => status == SessionStatus.loggedIn;
+
+  bool can(String permission) => permissions.contains(permission);
+
+  bool get isOwner => role == 'OWNER';
+
+  SessionState copyWith({
+    String? shopName,
+    bool? mustChangePin,
+    bool? needsPin,
+    String? role,
+    List<String>? permissions,
+    int? pendingInvitations,
+  }) => SessionState(
+    status,
+    shopName: shopName ?? this.shopName,
+    phone: phone,
+    mustChangePin: mustChangePin ?? this.mustChangePin,
+    needsPin: needsPin ?? this.needsPin,
+    role: role ?? this.role,
+    permissions: permissions ?? this.permissions,
+    pendingInvitations: pendingInvitations ?? this.pendingInvitations,
+    notice: notice,
+  );
 }
 
 const otherPhoneNotice = 'Votre compte est ouvert sur un autre téléphone.';
@@ -63,11 +100,16 @@ class SessionController extends Notifier<SessionState> {
     final token = await _tokens.read(SecureKey.token);
     final userId = await _settings.get(SettingKey.userId);
     if (token != null && userId != null) {
+      final perms = await _settings.get(SettingKey.permissions);
       state = SessionState(
         SessionStatus.loggedIn,
         shopName: await _settings.get(SettingKey.shopName),
         phone: await _settings.get(SettingKey.phone),
+        role: await _settings.get(SettingKey.role),
+        permissions: perms == null || perms.isEmpty ? const [] : perms.split(','),
       );
+      // Rôle, invitations et code secret à jour dès que le réseau répond.
+      Future.microtask(refresh);
     } else {
       state = const SessionState(SessionStatus.loggedOut);
     }
@@ -120,7 +162,7 @@ class SessionController extends Notifier<SessionState> {
     await _tokens.write(SecureKey.token, result.token);
     await _settings.set(SettingKey.userId, result.user.id);
     await _settings.set(SettingKey.phone, result.user.phone);
-    await _settings.set(SettingKey.shopName, result.user.shopName);
+    await _saveMe(result.me);
 
     final hook = ref.read(afterLoginProvider);
     if (hook != null) {
@@ -135,30 +177,52 @@ class SessionController extends Notifier<SessionState> {
       }
     }
 
-    state = SessionState(
-      SessionStatus.loggedIn,
-      shopName: result.user.shopName,
-      phone: result.user.phone,
-      mustChangePin: result.mustChangePin,
-    );
+    state = _stateFrom(result.me, phone: result.user.phone);
+  }
+
+  SessionState _stateFrom(MeInfo me, {String? phone}) => SessionState(
+    SessionStatus.loggedIn,
+    shopName: me.store?.name,
+    phone: phone ?? me.user.phone,
+    mustChangePin: me.mustChangePin,
+    needsPin: me.needsPin,
+    role: me.role,
+    permissions: me.permissions,
+    pendingInvitations: me.pendingInvitations,
+  );
+
+  Future<void> _saveMe(MeInfo me) async {
+    await _settings.set(SettingKey.shopName, me.store?.name);
+    await _settings.set(SettingKey.storeId, me.store?.id);
+    await _settings.set(SettingKey.role, me.role);
+    await _settings.set(SettingKey.permissions, me.permissions.join(','));
+  }
+
+  /// Relit /me (rôle changé, invitation reçue, mode changé). Sans réseau : on garde l'état.
+  Future<void> refresh() async {
+    if (!state.isLoggedIn) return;
+    try {
+      final me = await ref.read(authApiProvider).me();
+      await _saveMe(me);
+      if (state.isLoggedIn) state = _stateFrom(me, phone: state.phone);
+    } catch (_) {
+      // Hors ligne ou serveur indisponible : les dernières valeurs restent.
+    }
+  }
+
+  /// Après acceptation d'une invitation ou changement de code.
+  Future<void> applyMe(MeInfo me) async {
+    await _saveMe(me);
+    state = _stateFrom(me, phone: state.phone);
   }
 
   void pinChanged() {
-    state = SessionState(
-      SessionStatus.loggedIn,
-      shopName: state.shopName,
-      phone: state.phone,
-    );
+    state = state.copyWith(mustChangePin: false, needsPin: false);
   }
 
   Future<void> shopNameChanged(String name) async {
     await _settings.set(SettingKey.shopName, name);
-    state = SessionState(
-      state.status,
-      shopName: name,
-      phone: state.phone,
-      mustChangePin: state.mustChangePin,
-    );
+    state = state.copyWith(shopName: name);
   }
 
   /// 401 : on efface le token, on garde le cahier, on revient à C1.

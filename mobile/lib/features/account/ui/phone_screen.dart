@@ -7,10 +7,14 @@ import '../../../core/auth/session.dart';
 import '../../../core/providers.dart';
 import '../../../core/router/router.dart';
 import '../../../core/theme/app_theme.dart';
+import '../../../core/theme/brand.dart';
 import '../account_flow.dart';
+import 'support.dart';
 import 'widgets.dart';
 
-/// C1. Numéro.
+const welcomeText = 'Vos ventes, sans tracas.';
+
+/// Numéro +237, puis le parcours annoncé par /auth/config.
 class PhoneScreen extends ConsumerStatefulWidget {
   const PhoneScreen({super.key});
 
@@ -23,6 +27,7 @@ class _PhoneScreenState extends ConsumerState<PhoneScreen> {
   bool _busy = false;
   String? _error;
   bool _offline = false;
+  bool _noPin = false;
 
   @override
   void dispose() {
@@ -40,27 +45,33 @@ class _PhoneScreenState extends ConsumerState<PhoneScreen> {
       _busy = true;
       _error = null;
       _offline = false;
+      _noPin = false;
     });
     try {
       final api = ref.read(authApiProvider);
-      final check = await api.check(phone);
+      final config = await api.config();
+      final support = config.supportWhatsapp;
+      if (support != null && support.isNotEmpty) {
+        ref.read(supportWhatsappProvider.notifier).set(support);
+      }
       final flow = ref.read(accountFlowProvider.notifier);
-      flow.update(
-        (_) => AccountFlow(
-          phone: phone,
-          exists: check.exists,
-          otpRequired: check.otpRequired,
-        ),
-      );
+      flow.update((_) => AccountFlow(phone: phone, config: config));
       if (!mounted) return;
-      if (check.exists) {
-        context.push(Routes.accountPin);
-      } else if (check.otpRequired) {
-        await api.sendOtp(phone);
-        flow.update((f) => f.copyWith(purpose: OtpPurpose.create));
-        if (mounted) context.push(Routes.accountSms);
+      if (config.whatsapp) {
+        context.push(Routes.accountWhatsapp);
+      } else if (config.sms) {
+        context.push(Routes.accountSms);
       } else {
-        context.push(Routes.accountCreate);
+        final check = await api.check(phone);
+        flow.update((f) => f.copyWith(exists: check.exists));
+        if (!mounted) return;
+        if (check.exists && check.hasPin) {
+          context.push(Routes.accountPin);
+        } else if (check.exists) {
+          setState(() => _noPin = true);
+        } else {
+          context.push(Routes.accountCreate);
+        }
       }
     } on ApiException catch (e) {
       setState(() {
@@ -80,16 +91,21 @@ class _PhoneScreenState extends ConsumerState<PhoneScreen> {
         child: ListView(
           padding: const EdgeInsets.all(24),
           children: [
-            if (notice != null) Notice(notice, color: AppColors.orangeText),
-            const SizedBox(height: 24),
-            const Icon(Icons.menu_book, size: 88, color: AppColors.green),
-            const SizedBox(height: 12),
-            Text(
-              'Votre cahier de ventes',
-              textAlign: TextAlign.center,
-              style: Theme.of(context).textTheme.titleLarge,
-            ),
+            if (notice != null) Notice(notice, color: AppColors.violet),
             const SizedBox(height: 32),
+            const Center(
+              child: FittedBox(
+                fit: BoxFit.scaleDown,
+                child: BrandWordmark(color: AppColors.navy),
+              ),
+            ),
+            const SizedBox(height: 8),
+            const Text(
+              welcomeText,
+              textAlign: TextAlign.center,
+              style: TextStyle(fontSize: 18, color: AppColors.muted),
+            ),
+            const SizedBox(height: 40),
             if (_offline)
               NoNetwork(message: noNetworkMessage, onRetry: _continue)
             else ...[
@@ -97,15 +113,28 @@ class _PhoneScreenState extends ConsumerState<PhoneScreen> {
                 controller: _phone,
                 keyboardType: TextInputType.phone,
                 autofillHints: const [AutofillHints.telephoneNumberNational],
-                style: const TextStyle(fontSize: 26),
+                style: const TextStyle(fontSize: 24),
                 decoration: const InputDecoration(
                   labelText: 'Votre numéro',
                   prefixText: '+237 ',
-                  prefixStyle: TextStyle(fontSize: 26, color: AppColors.text),
+                  prefixStyle: TextStyle(fontSize: 24, color: AppColors.text),
                 ),
                 onSubmitted: (_) => _continue(),
               ),
               if (_error != null) Notice(_error!),
+              if (_noPin) ...[
+                const Notice(
+                  "Ce compte n'a pas encore de code secret. L'aide vous en donne un sur WhatsApp.",
+                ),
+                OutlinedButton.icon(
+                  onPressed: () => contactSupport(
+                    ref,
+                    "Bonjour, j'ai besoin d'un code secret pour Sellam Now. Mon numéro : ${ref.read(accountFlowProvider).phone}",
+                  ),
+                  icon: const Icon(Icons.chat_outlined),
+                  label: const Text("Contacter l'aide"),
+                ),
+              ],
               const SizedBox(height: 24),
               BigButton(label: 'Continuer', busy: _busy, onPressed: _continue),
             ],
