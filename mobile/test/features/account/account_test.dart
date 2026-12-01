@@ -327,8 +327,9 @@ void main() {
       ..on('POST /auth/check', (_) => (200, {'exists': true, 'has_pin': true}))
       ..on('POST /auth/login', (_) => (200, meJson(token: 't', id: 5)));
     await env.pump(tester);
-    final ledger = env.container.read(ledgerProvider);
-    await tester.runAsync(() => ledger.addSale(amount: 7000));
+    final store = env.container.read(settingsStoreProvider);
+    await tester.runAsync(() => store.set('pending_ops', '[]'));
+    await tester.runAsync(() => store.set('cache_products', '[{"id":"x"}]'));
     final deviceBefore = await tester.runAsync(
       () => env.container.read(settingsStoreProvider).get('device_id'),
     );
@@ -336,7 +337,7 @@ void main() {
     await enterPhone(tester);
     await typePin(tester, '4826');
 
-    expect(await tester.runAsync(() => ledger.saleLines()), isEmpty);
+    expect(await tester.runAsync(() => store.get('cache_products')), isNull);
     final settings = env.container.read(settingsStoreProvider);
     expect(await tester.runAsync(() => settings.get('user_id')), '5');
     expect(await tester.runAsync(() => settings.get('role')), 'OWNER');

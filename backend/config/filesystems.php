@@ -30,15 +30,6 @@ return [
 
     'disks' => [
 
-        // Copies des cahiers : storage/app/backups, jamais servies par le web.
-        'backups' => [
-            'driver' => 'local',
-            'root' => storage_path('app/backups'),
-            'serve' => false,
-            'throw' => false,
-            'report' => false,
-        ],
-
         // Photos d'articles et logos : privés, servis seulement par URL signée temporaire.
         'media' => [
             'driver' => 'local',

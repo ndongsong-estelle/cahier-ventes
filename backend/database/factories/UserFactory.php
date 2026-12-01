@@ -15,7 +15,6 @@ class UserFactory extends Factory
     {
         return [
             'phone' => '+2376'.fake()->unique()->numerify('########'),
-            'shop_name' => 'Boutique '.fake()->firstName(),
             'pin_hash' => static::$pinHash ??= Hash::make('4826'),
         ];
     }

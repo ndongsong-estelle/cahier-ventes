@@ -14,7 +14,7 @@ class User extends Authenticatable
 {
     use HasApiTokens, HasFactory;
 
-    protected $fillable = ['phone', 'name', 'shop_name', 'pin_hash', 'pin_is_temporary', 'phone_verified_at'];
+    protected $fillable = ['phone', 'name', 'pin_hash', 'pin_is_temporary', 'phone_verified_at'];
 
     protected $hidden = ['pin_hash', 'notes', 'failed_pin_attempts', 'locked_until'];
 

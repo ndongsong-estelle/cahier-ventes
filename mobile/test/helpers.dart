@@ -1,15 +1,11 @@
 import 'dart:convert';
-import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:sellam_now/app.dart';
 import 'package:sellam_now/core/auth/token_store.dart';
-import 'package:sellam_now/core/backup/manual_backup.dart';
 import 'package:sellam_now/core/db/database.dart';
 import 'package:sellam_now/core/db/settings_store.dart';
 import 'package:sellam_now/core/providers.dart';
-import 'package:sellam_now/core/notifications/weekly_notification.dart';
-import 'package:sellam_now/core/sync/sync_runner.dart';
 import 'package:sellam_now/core/ui/share.dart';
 import 'package:dio/dio.dart';
 import 'package:drift/drift.dart' show DatabaseConnection, driftRuntimeOptions;
@@ -107,23 +103,10 @@ class TestEnv {
     databaseProvider.overrideWithValue(db),
     tokenStoreProvider.overrideWithValue(tokens),
     httpAdapterProvider.overrideWithValue(server),
-    syncRunnerProvider.overrideWithValue(NoopSyncRunner()),
-    weeklyNotificationProvider.overrideWithValue(notifications),
     sharerProvider.overrideWithValue(sharer),
-    manualBackupProvider.overrideWith(
-      (ref) => ManualBackup(
-        ref.watch(databaseProvider),
-        photosDir: () async => Directory.systemTemp.createTemp('photos'),
-        tempDir: () async => Directory.systemTemp.createTemp('copie'),
-      ),
-    ),
-    filePickerProvider.overrideWithValue(picker),
     urlOpenerProvider.overrideWithValue((uri) async => opened.add(uri)),
   ];
 
-  final picker = FakePicker();
-
-  final notifications = FakeWeekly();
   final sharer = FakeSharer();
 
   late ProviderContainer container;
@@ -313,31 +296,6 @@ List<String> Function() smallPhone(WidgetTester tester) {
   };
 }
 
-/// Pas d'envoi automatique ni de minuterie pendant les tests d'écrans.
-class NoopSyncRunner extends SyncRunner {
-  NoopSyncRunner() : super(const []);
-
-  @override
-  void start() {}
-
-  @override
-  void resumed() {}
-}
-
-class FakeWeekly implements WeeklyNotification {
-  int scheduled = 0;
-  int cancelled = 0;
-
-  @override
-  Future<void> init({required void Function() onOpenBilan}) async {}
-
-  @override
-  Future<void> schedule() async => scheduled++;
-
-  @override
-  Future<void> cancel() async => cancelled++;
-}
-
 class FakeSharer implements Sharer {
   final images = <(Uint8List, String?)>[];
   final files = <String>[];
@@ -368,11 +326,4 @@ class FakeSharer implements Sharer {
     required String name,
     String? text,
   }) async => pdfs.add((name, text));
-}
-
-class FakePicker implements CahierFilePicker {
-  String? next;
-
-  @override
-  Future<String?> pick() async => next;
 }

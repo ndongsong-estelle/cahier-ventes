@@ -7,9 +7,6 @@ import '../../features/account/ui/otp_screen.dart';
 import '../../features/account/ui/phone_screen.dart';
 import '../../features/account/ui/pin_login_screen.dart';
 import '../../features/account/ui/whatsapp_screen.dart';
-import '../../features/articles/ui/article_screen.dart';
-import '../../features/bilan/ui/bilan_screen.dart';
-import '../../features/debts/ui/person_screen.dart';
 import '../../features/customers/ui/customer_screen.dart';
 import '../../features/customers/ui/customers_screen.dart';
 import '../../features/customers/ui/debts_list_screen.dart';
@@ -22,14 +19,9 @@ import '../../features/sales/ui/checkout_screen.dart';
 import '../../features/sales/ui/new_sale_screen.dart';
 import '../../features/sales/ui/pending_screen.dart';
 import '../../features/sales/ui/sale_screen.dart';
-import '../../features/receipt/ui/receipt_screen.dart';
-import '../../features/sale/ui/sale_detail_screen.dart';
-import '../../features/sell/ui/sell_screen.dart';
-import '../../features/settings/ui/settings_screen.dart';
 import '../../features/store/ui/invitations_screen.dart';
 import '../../features/store/ui/members_screen.dart';
 import '../../features/store/ui/store_screen.dart';
-import '../../features/settings/ui/technical_screen.dart';
 import '../auth/session.dart';
 import '../theme/brand.dart';
 import 'home_shell.dart';
@@ -47,27 +39,17 @@ abstract final class Routes {
   static const customers = '/clients';
   static String customer(String id) => '/client/$id';
   static const articles = '/articles';
-  static const settings = '/reglages';
   static const more = '/plus';
   static const store = '/magasin';
   static const members = '/collaborateurs';
   static const invitations = '/invitations';
   static const exports = '/exporter';
-  static const technical = '/reglages/technique';
-  static const sell = '/vendre';
-  static const bilan = '/bilan';
-  static String saleDetail(String id) => '/vente/$id';
-  static String editSale(String id) => '/vente/$id/modifier';
-  static String person(String id) => '/personne/$id';
-  static const newArticle = '/article/nouveau';
   static const newProduct = '/produit/nouveau';
   static const newSale = '/vente-nouvelle';
   static const checkout = '/vente-nouvelle/encaisser';
   static const pending = '/en-attente';
   static String sale(String id) => '/ventes/$id';
   static String product(String id) => '/produit/$id';
-  static String article(String id) => '/article/$id';
-  static String receipt(String id) => '/vente/$id/recu';
 }
 
 GoRouter buildRouter({
@@ -77,6 +59,7 @@ GoRouter buildRouter({
   return GoRouter(
     initialLocation: Routes.loading,
     refreshListenable: refresh,
+    errorBuilder: (context, state) => const NotFoundScreen(),
     redirect: (context, state) {
       final s = session();
       final here = state.matchedLocation;
@@ -181,44 +164,6 @@ GoRouter buildRouter({
         path: Routes.invitations,
         builder: (_, _) => const InvitationsScreen(),
       ),
-      GoRoute(
-        path: Routes.settings,
-        builder: (_, _) => const SettingsScreen(),
-        routes: [
-          GoRoute(
-            path: 'technique',
-            builder: (_, _) => const TechnicalScreen(),
-          ),
-        ],
-      ),
-      GoRoute(path: Routes.sell, builder: (_, _) => const SellScreen()),
-      GoRoute(path: Routes.bilan, builder: (_, _) => const BilanScreen()),
-      GoRoute(
-        path: Routes.newArticle,
-        builder: (_, _) => const ArticleScreen(),
-      ),
-      GoRoute(
-        path: '/article/:id',
-        builder: (_, s) => ArticleScreen(articleId: s.pathParameters['id']),
-      ),
-      GoRoute(
-        path: '/personne/:id',
-        builder: (_, s) => PersonScreen(personId: s.pathParameters['id']!),
-      ),
-      GoRoute(
-        path: '/vente/:id',
-        builder: (_, s) => SaleDetailScreen(saleId: s.pathParameters['id']!),
-        routes: [
-          GoRoute(
-            path: 'modifier',
-            builder: (_, s) => SellScreen(saleId: s.pathParameters['id']),
-          ),
-          GoRoute(
-            path: 'recu',
-            builder: (_, s) => ReceiptScreen(saleId: s.pathParameters['id']!),
-          ),
-        ],
-      ),
     ],
   );
 }
@@ -246,14 +191,20 @@ class LoadingScreen extends StatelessWidget {
   );
 }
 
-/// Écran pas encore construit (remplacé par son ticket).
-class PendingScreen extends StatelessWidget {
-  const PendingScreen({super.key, required this.title});
-  final String title;
+const notFoundText = 'Page introuvable';
+
+/// Adresse inconnue (par exemple un ancien écran de la v4) : retour à l'accueil.
+class NotFoundScreen extends StatelessWidget {
+  const NotFoundScreen({super.key});
 
   @override
   Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(title: Text(title)),
-    body: const SizedBox.shrink(),
+    appBar: AppBar(title: const Text(notFoundText)),
+    body: Center(
+      child: TextButton(
+        onPressed: () => context.go(Routes.today),
+        child: const Text("Revenir à l'accueil"),
+      ),
+    ),
   );
 }

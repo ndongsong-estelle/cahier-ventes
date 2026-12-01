@@ -23,6 +23,7 @@ class SessionState {
     this.pendingInvitations = 0,
     this.subscription = 'trial',
     this.salesBlocked = false,
+    this.hasPin = false,
     this.notice,
   });
 
@@ -44,6 +45,9 @@ class SessionState {
   /// Abonnement du magasin : trial | active | expired ; ventes bloquées après la grâce.
   final String subscription;
   final bool salesBlocked;
+
+  /// Le compte a un code secret (mode sans vérification) : « Changer mon code secret » s'affiche.
+  final bool hasPin;
 
   /// Message à afficher sur C1 (ex. compte ouvert ailleurs).
   final String? notice;
@@ -72,26 +76,13 @@ class SessionState {
     pendingInvitations: pendingInvitations ?? this.pendingInvitations,
     subscription: subscription,
     salesBlocked: salesBlocked,
+    hasPin: hasPin,
     notice: notice,
   );
 }
 
 const otherPhoneNotice = 'Votre compte est ouvert sur un autre téléphone.';
 
-/// Hook appelé après une connexion réussie (restauration de la copie, T-07).
-typedef AfterLogin = Future<void> Function(
-  Ref ref, {
-  required bool sameAccount,
-});
-
-/// Après connexion : copie du serveur restaurée, ou cahier local envoyé s'il est plus récent.
-final afterLoginProvider = Provider<AfterLogin?>(
-  (ref) =>
-      (ref, {required sameAccount}) =>
-          ref.read(backupServiceProvider).afterLogin(sameAccount: sameAccount),
-);
-
-const restoringMessage = 'Récupération de votre cahier…';
 
 class SessionController extends Notifier<SessionState> {
   @override
@@ -154,7 +145,7 @@ class SessionController extends Notifier<SessionState> {
     }
   }
 
-  /// Enregistre la session. Si le cahier local est celui d'un autre compte, il est effacé d'abord.
+  /// Enregistre la session. Si les données locales (file d'envoi, cache) sont celles d'un autre compte, elles sont effacées d'abord.
   Future<void> signedIn(AuthResult result) async {
     final previous = await _settings.get(SettingKey.userId);
     final sameAccount = previous == null || previous == result.user.id;
@@ -172,19 +163,6 @@ class SessionController extends Notifier<SessionState> {
     await _settings.set(SettingKey.phone, result.user.phone);
     await _saveMe(result.me);
 
-    final hook = ref.read(afterLoginProvider);
-    if (hook != null) {
-      state = const SessionState(
-        SessionStatus.loading,
-        notice: restoringMessage,
-      );
-      try {
-        await hook(ref, sameAccount: previous == result.user.id);
-      } catch (_) {
-        // Sans réseau ou copie abîmée : on continue, la copie sera retentée plus tard.
-      }
-    }
-
     state = _stateFrom(result.me, phone: result.user.phone);
   }
 
@@ -199,6 +177,7 @@ class SessionController extends Notifier<SessionState> {
     pendingInvitations: me.pendingInvitations,
     subscription: me.store?.subscription ?? 'trial',
     salesBlocked: me.store?.salesBlocked ?? false,
+    hasPin: me.user.hasPin,
   );
 
   Future<void> _saveMe(MeInfo me) async {

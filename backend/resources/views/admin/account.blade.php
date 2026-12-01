@@ -1,5 +1,5 @@
 @extends('admin.layout')
-@section('title', $user->shop_name)
+@section('title', $user->phone)
 @section('content')
 <h1 class="text-2xl font-bold">{{ $user->currentStore()?->name ?? $user->phone }}</h1>
 <p class="text-gray-600 mb-4">{{ $user->phone }} · créé le {{ $user->created_at->timezone('Africa/Douala')->format('d/m/Y') }}</p>
@@ -13,46 +13,21 @@
 
 <div class="grid md:grid-cols-2 gap-6">
 <section class="bg-white rounded shadow p-4">
-    <h2 class="font-bold mb-2">Ventes par jour (21 jours)</h2>
+    <h2 class="font-bold mb-2">Ventes par jour (21 jours, nombre)</h2>
     <table class="text-sm w-full">
         @foreach ($data['sales_by_day'] as $d)
             <tr class="border-t"><td class="py-1">{{ $d['day'] }}</td><td class="py-1 text-right">{{ $d['sales'] }}</td></tr>
         @endforeach
     </table>
 </section>
-
-<section class="space-y-6">
-    <div class="bg-white rounded shadow p-4">
-        <h2 class="font-bold mb-2">Fonctions utilisées</h2>
-        <ul class="text-sm">
-            @forelse ($data['features'] as $name => $n)<li>{{ $name }} : {{ $n }}</li>@empty<li>Rien encore.</li>@endforelse
-        </ul>
-    </div>
-    <div class="bg-white rounded shadow p-4">
-        <h2 class="font-bold mb-2">Réponses</h2>
-        <ul class="text-sm">
-            @forelse ($data['answers'] as $a)
-                <li>{{ \Carbon\Carbon::parse($a->occurred_at_corrected)->timezone('Africa/Douala')->format('d/m') }} · {{ $a->question_id }} : {{ $a->value }} {{ $a->text }}</li>
-            @empty<li>Aucune réponse.</li>@endforelse
-        </ul>
-    </div>
-    <div class="bg-white rounded shadow p-4">
-        <h2 class="font-bold mb-2">10 dernières erreurs</h2>
-        <ul class="text-sm space-y-1">
-            @forelse ($data['errors'] as $e)
-                <li><span class="text-gray-500">{{ \Carbon\Carbon::parse($e->occurred_at_corrected)->timezone('Africa/Douala')->format('d/m H:i') }} · {{ $e->app_version }}</span> {{ \Illuminate\Support\Str::limit($e->message, 200) }}</li>
-            @empty<li>Aucune erreur.</li>@endforelse
-        </ul>
-    </div>
-    <div class="bg-white rounded shadow p-4">
-        <h2 class="font-bold mb-2">Copies (jamais le contenu)</h2>
-        <ul class="text-sm">
-            @forelse ($data['backups'] as $b)
-                <li>{{ $b->created_at->timezone('Africa/Douala')->format('d/m H:i') }} · {{ number_format($b->size_bytes / 1024, 1, ',', ' ') }} Ko
-                    · @foreach (($b->counts ?? []) as $k => $v){{ $k }} {{ $v }} @endforeach {{ $b->encrypted ? '· chiffrée' : '' }}</li>
-            @empty<li>Pas encore de copie.</li>@endforelse
-        </ul>
-    </div>
+<section class="bg-white rounded shadow p-4">
+    <h2 class="font-bold mb-2">Téléphone</h2>
+    @if ($data['device'])
+        <p class="text-sm">{{ $data['device']->device_model ?? 'Modèle inconnu' }} · Android {{ $data['device']->android_version ?? '?' }} · app {{ $data['device']->app_version ?? '?' }}</p>
+        <p class="text-sm text-gray-600">Dernier passage : {{ $data['device']->last_seen_at?->timezone('Africa/Douala')->format('d/m/Y H:i') }}</p>
+    @else
+        <p class="text-sm">Aucun téléphone connecté.</p>
+    @endif
 </section>
 </div>
 

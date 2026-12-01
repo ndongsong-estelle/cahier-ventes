@@ -3,11 +3,9 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'core/auth/session.dart';
-import 'core/providers.dart';
 import 'core/router/router.dart';
-import 'core/telemetry/telemetry.dart';
 import 'core/theme/app_theme.dart';
-import 'features/settings/ui/lock_gate.dart';
+import 'features/sales/sale_queue.dart';
 
 class SellamApp extends ConsumerStatefulWidget {
   const SellamApp({super.key});
@@ -23,19 +21,12 @@ class _SellamAppState extends ConsumerState<SellamApp> {
     refresh: _refresh,
   );
 
-  DateTime? _pausedAt;
-
+  // Retour dans l'app : la file « En attente d'envoi » repart et le rôle est relu.
   late final AppLifecycleListener _lifecycle = AppLifecycleListener(
-    onPause: () => _pausedAt = DateTime.now(),
-    onResume: () async {
-      ref.read(syncRunnerProvider).resumed();
-      final paused = _pausedAt;
-      if (paused != null &&
-          DateTime.now().difference(paused).inMinutes >= 2 &&
-          ref.read(sessionProvider).isLoggedIn &&
-          await shouldLock(ref)) {
-        ref.read(appLockedProvider.notifier).set(true);
-      }
+    onResume: () {
+      if (!ref.read(sessionProvider).isLoggedIn) return;
+      ref.read(saleQueueProvider.notifier).flush();
+      ref.read(sessionProvider.notifier).refresh();
     },
   );
 
@@ -43,25 +34,6 @@ class _SellamAppState extends ConsumerState<SellamApp> {
   void initState() {
     super.initState();
     _lifecycle;
-    Future.microtask(() {
-      if (mounted && ref.read(sessionProvider).isLoggedIn) {
-        ref.read(syncRunnerProvider).start();
-      }
-    });
-  }
-
-  Future<void> _startNotifications() async {
-    try {
-      await ref
-          .read(weeklyNotificationProvider)
-          .init(onOpenBilan: () => _router.push(Routes.bilan));
-      await applyWeeklySetting(
-        ref.read(settingsStoreProvider),
-        ref.read(weeklyNotificationProvider),
-      );
-    } catch (_) {
-      // Pas de notifications sur cet appareil : rien ne bloque.
-    }
   }
 
   @override
@@ -77,18 +49,7 @@ class _SellamAppState extends ConsumerState<SellamApp> {
     ref.listen(sessionProvider, (before, now) {
       _refresh.value++;
       if (now.isLoggedIn && before?.isLoggedIn != true) {
-        trackWith(ref.read(telemetryProvider), 'app_opened');
-        ref.read(syncRunnerProvider).start();
-        _startNotifications();
-        // Ouverture de l'app (session gardée) : code demandé si l'option est active.
-        if (before?.status == SessionStatus.loading && before?.notice == null) {
-          shouldLock(ref).then((lock) {
-            if (lock && mounted) ref.read(appLockedProvider.notifier).set(true);
-          });
-        }
-      }
-      if (!now.isLoggedIn && before?.isLoggedIn == true) {
-        ref.read(syncRunnerProvider).stop();
+        ref.read(saleQueueProvider.notifier).flush();
       }
     });
     return MaterialApp.router(
@@ -99,8 +60,6 @@ class _SellamAppState extends ConsumerState<SellamApp> {
       locale: const Locale('fr'),
       supportedLocales: const [Locale('fr')],
       localizationsDelegates: GlobalMaterialLocalizations.delegates,
-      builder: (context, child) =>
-          LockGate(child: child ?? const SizedBox.shrink()),
     );
   }
 }

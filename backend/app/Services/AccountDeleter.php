@@ -6,13 +6,12 @@ use App\Models\Store;
 use App\Models\User;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
-use Illuminate\Support\Facades\Storage;
 
 /** Supprime tout ce qui concerne un compte : lignes et fichiers, sans reste. */
 class AccountDeleter
 {
-    /** Tables qui portent une colonne user_id. */
-    public const TABLES = ['events', 'answers', 'app_errors', 'backups', 'devices'];
+    /** Tables qui portent une colonne user_id à effacer avec le compte (les ventes restent au magasin). */
+    public const TABLES = ['devices'];
 
     public static function delete(User $user): void
     {
@@ -35,12 +34,5 @@ class AccountDeleter
             $user->tokens()->delete();
             $user->delete();
         });
-
-        Storage::disk('backups')->deleteDirectory(self::backupDirectory($user->id));
-    }
-
-    public static function backupDirectory(int $userId): string
-    {
-        return (string) $userId;
     }
 }

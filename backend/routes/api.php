@@ -2,8 +2,6 @@
 
 use App\Http\Controllers\Auth\AuthController;
 use App\Http\Controllers\Auth\VerificationController;
-use App\Http\Controllers\BackupController;
-use App\Http\Controllers\ConfigController;
 use App\Http\Controllers\CustomerController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\ExportController;
@@ -15,7 +13,6 @@ use App\Http\Controllers\ProductController;
 use App\Http\Controllers\SaleController;
 use App\Http\Controllers\StockController;
 use App\Http\Controllers\StoreController;
-use App\Http\Controllers\TelemetryController;
 use Illuminate\Support\Facades\Route;
 
 Route::get('media/{path}', [MediaController::class, 'show'])->where('path', '.*')->name('media')->middleware('signed');
@@ -40,10 +37,6 @@ Route::middleware(['auth:sanctum', 'touch.device', 'throttle:user'])->group(func
     Route::get('me', [MeController::class, 'show']);
     Route::patch('me', [MeController::class, 'update']);
     Route::delete('me', [MeController::class, 'destroy']);
-    Route::get('config', [ConfigController::class, 'show']);
-    Route::post('backups', [BackupController::class, 'store']);
-    Route::get('backups/latest', [BackupController::class, 'latest']);
-    Route::get('backups/{id}/file', [BackupController::class, 'file']);
     Route::get('invitations', [InvitationController::class, 'index']);
     Route::post('invitations/{id}/accept', [InvitationController::class, 'accept']);
     Route::post('invitations/{id}/decline', [InvitationController::class, 'decline']);
@@ -104,7 +97,4 @@ Route::middleware(['auth:sanctum', 'touch.device', 'throttle:user'])->group(func
     Route::post('customers/{id}/payments', [CustomerController::class, 'pay'])->middleware('store:payments.create');
     Route::post('sales/{id}/cancel', [SaleController::class, 'cancel'])->middleware('store:sales.cancel');
 
-    Route::post('events', [TelemetryController::class, 'events']);
-    Route::post('answers', [TelemetryController::class, 'answers']);
-    Route::post('errors', [TelemetryController::class, 'errors']);
 });
