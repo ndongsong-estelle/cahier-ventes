@@ -53,7 +53,10 @@ Toutes les données des magasins (articles, ventes, clients, photos) vivent sur 
 
     ADMIN_EMAIL=votre@adresse.cm
     ADMIN_PASSWORD_HASH=          # voir étape 5
-    SUPPORT_WHATSAPP=+2376XXXXXXXX
+    SUPPORT_WHATSAPP=+2376XXXXXXXX   # boutons « Essayer » du site et aide dans l'app
+    SELLAM_APK_URL=                 # lien de l'APK pilote : le site affiche « Télécharger l'app Android »
+
+Le site de présentation est la page d'accueil (`/`) ; il n'utilise aucun CDN (polices dans `public/fonts`).
 
 **`APP_KEY` : notez-la dans votre gestionnaire de mots de passe** et ne la régénérez jamais sur un serveur
 en service (elle signe les liens des photos et les sessions de l'admin).
