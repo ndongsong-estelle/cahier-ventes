@@ -104,3 +104,5 @@ si l'audit montre qu'il s'adapte en moins d'un ticket, sinon retiré et noté.
 - 2026-12-01 — S-10 — CI : un nouvel essai automatique des tests et du build APK quand le téléchargement de SQLite depuis GitHub échoue (erreur passagère « jwt:expired » vue deux fois).
 - 2026-12-01 — S-10 — Barre du bas alignée sur les maquettes : Aujourd'hui (Accueil en S-12), Articles, +, Clients, Plus. L'écran v4 « On me doit » n'est plus accessible (ses tests sont retirés).
 - 2026-12-01 — S-10 — « Envoyer un rappel » (écran Dettes) ouvre la liste des clients endettés qui ont un numéro ; le rappel part sur WhatsApp avec le montant et le nom du magasin.
+- 2026-12-01 — S-11 — Reçu PDF généré par un petit écrivain PDF maison (app/Pdf/SimplePdf, polices standard, accents WinAnsi, logo JPEG) au lieu de dompdf : Packagist est inaccessible depuis la session, donc impossible d'ajouter la dépendance. Remplaçable par dompdf sans toucher à l'API.
+- 2026-12-01 — S-11 — Pas de table invoices : le reçu est produit à la volée depuis la vente (numéro R-000125 porté par la vente) ; un logo PNG n'apparaît pas sur le reçu (JPEG seulement).

@@ -1,10 +1,12 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../core/api/api_client.dart';
 import '../../../core/auth/session.dart';
 import '../../../core/format/dates.dart';
 import '../../../core/format/fcfa.dart';
+import '../../../core/router/router.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../account/account_flow.dart' show messageFor;
 import '../../account/ui/widgets.dart';
@@ -130,6 +132,10 @@ class CustomerScreen extends ConsumerWidget {
               for (final sale in d.sales)
                 ListTile(
                   contentPadding: EdgeInsets.zero,
+                  onTap: () async {
+                    await context.push(Routes.sale(sale.id));
+                    ref.invalidate(customerCardProvider(customerId));
+                  },
                   title: Text('${sale.number} · ${formatFcfa(sale.net)}'),
                   subtitle: Text('${formatDate(sale.soldAt)} · ${statusLabel(sale.status)}'),
                   trailing: sale.remaining > 0

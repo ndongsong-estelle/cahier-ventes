@@ -8,6 +8,7 @@ import 'package:share_plus/share_plus.dart';
 abstract class Sharer {
   Future<void> shareImage(Uint8List png, {required String name, String? text});
   Future<void> shareFile(String path, {String? text});
+  Future<void> sharePdf(Uint8List pdf, {required String name, String? text});
 }
 
 class SystemSharer implements Sharer {
@@ -21,6 +22,17 @@ class SystemSharer implements Sharer {
   }) async {
     final file = File('${(await getTemporaryDirectory()).path}/$name.png');
     await file.writeAsBytes(png, flush: true);
+    await shareFile(file.path, text: text);
+  }
+
+  @override
+  Future<void> sharePdf(
+    Uint8List pdf, {
+    required String name,
+    String? text,
+  }) async {
+    final file = File('${(await getTemporaryDirectory()).path}/$name.pdf');
+    await file.writeAsBytes(pdf, flush: true);
     await shareFile(file.path, text: text);
   }
 

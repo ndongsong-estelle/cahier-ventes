@@ -11,6 +11,7 @@ import '../../account/account_flow.dart' show normalizePhone;
 import '../../account/ui/widgets.dart';
 import '../../customers/customers_api.dart';
 import '../cart.dart';
+import '../receipt.dart';
 import '../sale_queue.dart';
 
 const methods = {
@@ -130,7 +131,7 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
     String? message,
     String? saleId,
   }) async {
-    await showDialog<void>(
+    final next = await showDialog<String>(
       context: context,
       barrierDismissible: false,
       builder: (context) => AlertDialog(
@@ -148,14 +149,27 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
           ],
         ),
         actions: [
+          if (saleId != null && number != null) ...[
+            TextButton.icon(
+              onPressed: () => shareReceipt(context, ref, saleId, number),
+              icon: const Icon(Icons.share_outlined),
+              label: const Text('Partager le reçu'),
+            ),
+            TextButton(
+              onPressed: () => Navigator.pop(context, 'detail'),
+              child: const Text('Voir la vente'),
+            ),
+          ],
           FilledButton(
-            onPressed: () => Navigator.pop(context),
+            onPressed: () => Navigator.pop(context, 'new'),
             child: const Text('Nouvelle vente'),
           ),
         ],
       ),
     );
-    if (mounted) context.go(Routes.newSale);
+    if (!mounted) return;
+    context.go(Routes.newSale);
+    if (next == 'detail' && saleId != null) context.push(Routes.sale(saleId));
   }
 
   @override

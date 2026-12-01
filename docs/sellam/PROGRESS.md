@@ -13,6 +13,7 @@
 | S-08 | Fait | Nouvelle vente : recherche (correspondances d abord), panier +/−, blocage au stock disponible avec « Corriger le stock », création d article en fenêtre (panier intact), remise fixe/% , Encaisser (montant reçu, monnaie, moyen, client obligatoire si reste, nouveau client), file « En attente d envoi » (UUID, envoi unique, Refusée + Corriger/Abandonner), « + » central ; 8 widget tests |
 | S-09 | Fait | /customers (recherche, création idempotente, modification), fiche (achats, paiements, solde calculé), /balance, paiement de dette réparti du plus ancien au plus récent et refusé au-delà du solde, remboursement (ligne négative), /debts (toutes/en cours/régularisées, total dû) ; 7 tests |
 | S-10 | Fait | Onglet Clients (recherche, « Doit » / « Aucun dû », ajouter), fiche (solde, depuis, achats, paiements, modifier selon rôle), paiement de dette par la file d envoi (refus au-delà du solde), rappel WhatsApp prérempli, appel ; Dettes (Toutes / En cours / Régularisées, total dû, rappel) ; 8 tests |
+| S-11 | Fait | GET /invoices/{id}/pdf (en-tête magasin + logo JPEG, numéro, date, client, lignes, remise, total, payé, reste, « Sellam Now, par Ladons »), accès contrôlé ; app : écran détail de vente (paiement, annulation avec motif), partage natif du PDF depuis le détail et après encaissement ; 2 tests serveur + 4 widget tests |
 
 ## Ce qui reste à faire pour Estha
 

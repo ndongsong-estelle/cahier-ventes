@@ -6,6 +6,7 @@ use App\Http\Controllers\BackupController;
 use App\Http\Controllers\ConfigController;
 use App\Http\Controllers\CustomerController;
 use App\Http\Controllers\InvitationController;
+use App\Http\Controllers\InvoiceController;
 use App\Http\Controllers\MeController;
 use App\Http\Controllers\MediaController;
 use App\Http\Controllers\ProductController;
@@ -81,6 +82,7 @@ Route::middleware(['auth:sanctum', 'touch.device', 'throttle:user'])->group(func
         Route::get('sales', [SaleController::class, 'index']);
         Route::get('sales/{id}', [SaleController::class, 'show']);
         Route::post('sales', [SaleController::class, 'store']);
+        Route::get('invoices/{id}/pdf', [InvoiceController::class, 'pdf']);
     });
     Route::post('sales/{id}/payments', [SaleController::class, 'pay'])->middleware('store:payments.create');
     Route::post('sales/{id}/refunds', [SaleController::class, 'refund'])->middleware('store:sales.cancel');
