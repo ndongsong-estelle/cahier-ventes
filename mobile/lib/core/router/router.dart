@@ -148,7 +148,7 @@ GoRouter buildRouter({
           GoRoute(path: 'encaisser', builder: (_, _) => const CheckoutScreen()),
         ],
       ),
-      GoRoute(path: Routes.pending, builder: (_, _) => const PendingScreen()),
+      GoRoute(path: Routes.pending, builder: (_, _) => const PendingOpsScreen()),
       GoRoute(
         path: Routes.newProduct,
         builder: (_, _) => const ProductFormScreen(),

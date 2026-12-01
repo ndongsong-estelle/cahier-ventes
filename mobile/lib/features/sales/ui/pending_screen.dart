@@ -15,8 +15,8 @@ const fixLabel = 'Corriger la vente';
 const dropLabel = 'Abandonner';
 
 /// File "En attente d'envoi" : ce qui attend le réseau, et ce que le serveur a refusé (avec la raison).
-class PendingScreen extends ConsumerWidget {
-  const PendingScreen({super.key});
+class PendingOpsScreen extends ConsumerWidget {
+  const PendingOpsScreen({super.key});
 
   /// Une vente refusée revient dans le panier pour être corrigée (nouvel envoi = nouvelle vente).
   Future<void> _fix(BuildContext context, WidgetRef ref, PendingOp op) async {
