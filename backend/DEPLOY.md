@@ -121,7 +121,8 @@ Gardez 14 jours. Testez une restauration une fois avant le pilote. Sauvegardez a
 
 ## 9. Activer la vérification du numéro (WhatsApp, SMS)
 
-Rien à changer dans l'app : elle lit `GET /api/auth/config` au lancement.
+Rien à changer dans l'app : elle lit `GET /api/auth/config` au lancement. Les messages (réponse WhatsApp, SMS) partent
+dans la langue choisie dans l'app (français ou anglais).
 
 **WhatsApp (message envoyé par l'utilisateur)**
 

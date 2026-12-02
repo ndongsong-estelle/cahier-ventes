@@ -48,6 +48,15 @@
 - Tests : 109 côté serveur (Pest, Pint propre), 73 côté app (widgets + unitaires, `flutter analyze` sans erreur). Pas de Flutter dans la session cloud (SDK et pub.dev bloqués) : la CI GitHub a servi d'arbitre pour toute l'app.
 - Deux soucis de CI rencontrés : téléchargement de SQLite depuis GitHub qui échoue parfois (« jwt:expired ») → nouvel essai automatique ajouté ; quelques commits « corrections CI » pour des tests de l'app.
 
+## Après le backlog (2026-12-02)
+| Sujet | Fait | Tests |
+|---|---|---|
+| WhatsApp : réponse automatique | Réponse au message « SELLAM-… » (vérifié, mauvais code, autre numéro, trop d'essais), dans la langue de l'app ; guide Meta pas à pas dans DEPLOY.md § 9 | VerificationTest (réponses, rejeu, panne Meta, sans jeton, langue) |
+| Site bilingue | `/`, `/confidentialite` en français ; `/en`, `/en/privacy` en anglais ; menu déroulant de langue ; hreflang | SiteTest (clés identiques FR/EN, liens croisés) |
+| Logs | Journal d'utilisation JSON (requêtes, vérifications), erreurs de l'app dans /admin > Erreurs de l'app, `php artisan journal:resume` ; DEPLOY.md § 10 | LoggingTest, error_reporter_test |
+| App bilingue | Classe S (FR/EN côte à côte), menu de langue (premier écran et Plus), dates et montants selon la langue, en-tête X-App-Locale | l10n/language_test (traductions complètes, aucun texte en dur, petit écran) |
+| Serveur bilingue | Messages d'erreur, reçu PDF, exports, SMS, nom du magasin créé, dans la langue de l'app (lang/en.json) | LocaleTest |
+
 ## Ce qui reste à faire pour Estha
 1. **Tester sur de vrais téléphones** avec `docs/sellam/RECETTE.md` (APK de test : CI > Run workflow avec `api_url`).
 2. **Serveur en ligne** : suivre `backend/DEPLOY.md` (nouveau `.env`, `php artisan migrate --force` : la migration S-14 supprime les tables de la v4, sauvegarde `storage/app/media`). Garder `APP_KEY` en lieu sûr.
@@ -59,6 +68,8 @@
 8. **Abonnements** : renseigner formule et échéance de chaque magasin dans /admin (essai de 30 jours à la création).
 9. **À décider** (choix faits par défaut, voir 03-decisions.md « Prises en autonomie ») : vendeur autorisé à créer un article et un client pendant une vente ; gérant sans marge ; remise répartie au prorata pour la marge ; montant reçu supérieur = monnaie rendue.
 10. **Nettoyage plus tard** : tables Drift v4 et dépendances Flutter inutilisées (notifications, sélecteur de fichiers) à retirer quand Flutter tournera chez vous (`dart run build_runner build` puis `flutter pub get`).
+11. **WhatsApp en production** : suivre DEPLOY.md § 9 pas à pas (numéro dédié, vérification d'entreprise Meta, jeton permanent `WHATSAPP_ACCESS_TOKEN`, `WHATSAPP_PHONE_NUMBER_ID`, app en mode « Live »).
+12. **Anglais** : faire relire les textes anglais par un anglophone camerounais (`mobile/lib/l10n/s_*.dart`, `backend/lang/en/*.php`, `backend/lang/en.json`).
 
 ## Dernière session
 2026-12-01 : backlog Sellam complet S-00 → S-15 dans une seule session cloud ; CI vérifiée après chaque ticket (APK de dev en artifact).

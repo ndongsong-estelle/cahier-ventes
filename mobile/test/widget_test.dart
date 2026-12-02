@@ -28,6 +28,7 @@ void main() {
     await tester.tap(find.text('Plus'));
     await settle(tester);
     expect(find.text(helpLabel), findsOneWidget);
+    await scrollTo(tester, deleteAccountLabel); // la ligne « Langue » allonge la liste
     expect(find.text(deleteAccountLabel), findsOneWidget);
   });
 
