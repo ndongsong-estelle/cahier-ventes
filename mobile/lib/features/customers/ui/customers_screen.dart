@@ -10,9 +10,11 @@ import '../../account/account_flow.dart' show messageFor;
 import '../../account/ui/widgets.dart';
 import '../customers_api.dart';
 import 'common.dart';
+import '../../../l10n/strings.dart';
+import '../../../l10n/s_customers.dart';
 
-const addCustomerLabel = 'Ajouter un client';
-const debtsEntry = 'Dettes clients';
+String get addCustomerLabel => S.current.addCustomer;
+String get debtsEntry => S.current.customerDebts;
 
 /// Mes clients : recherche, solde de chacun, accès aux dettes (maquette "Clients").
 class CustomersScreen extends ConsumerStatefulWidget {
@@ -36,14 +38,14 @@ class _CustomersScreenState extends ConsumerState<CustomersScreen> {
     final list = ref.watch(customersProvider);
     final canCreate = ref.watch(sessionProvider.select((s) => s.can('customers.create')));
     return Scaffold(
-      appBar: AppBar(title: const Text('Mes clients')),
+      appBar: AppBar(title: Text(context.s.myCustomers)),
       body: Column(
         children: [
           Padding(
             padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
             child: TextField(
               controller: _search,
-              decoration: const InputDecoration(prefixIcon: Icon(Icons.search), hintText: 'Rechercher un client…'),
+              decoration: InputDecoration(prefixIcon: Icon(Icons.search), hintText: context.s.searchCustomer),
               onChanged: (v) => ref.read(customerSearchProvider.notifier).set(v.trim()),
             ),
           ),
@@ -53,7 +55,7 @@ class _CustomersScreenState extends ConsumerState<CustomersScreen> {
               color: AppColors.tintCoral,
               child: ListTile(
                 leading: const Icon(Icons.account_balance_wallet_outlined, color: AppColors.coralDark),
-                title: const Text(debtsEntry),
+                title: Text(debtsEntry),
                 trailing: const Icon(Icons.chevron_right),
                 onTap: () => context.push(Routes.debts),
               ),
@@ -67,7 +69,7 @@ class _CustomersScreenState extends ConsumerState<CustomersScreen> {
                 child: NoNetwork(message: e is ApiException ? messageFor(e) : '$e', onRetry: () => ref.invalidate(customersProvider)),
               ),
               data: (items) => items.isEmpty
-                  ? const Center(child: Text('Aucun client pour le moment.', style: TextStyle(color: AppColors.muted)))
+                  ? Center(child: Text(context.s.noCustomersYet, style: TextStyle(color: AppColors.muted)))
                   : ListView.separated(
                       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 8),
                       itemCount: items.length,

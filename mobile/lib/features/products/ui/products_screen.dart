@@ -12,9 +12,12 @@ import '../../account/ui/widgets.dart';
 import '../product.dart';
 import '../products_api.dart';
 import 'product_picture.dart';
+import '../../../l10n/strings.dart';
+import '../../../l10n/s_home.dart';
+import '../../../l10n/s_products.dart';
 
-const addProductLabel = 'Ajouter un article';
-const offlineProducts = 'Pas de réseau : voici vos derniers articles connus.';
+String get addProductLabel => S.current.addProduct;
+String get offlineProducts => S.current.offlineProducts;
 
 /// Mes articles : recherche, grille de photos, prix et état du stock (maquette "Articles").
 class ProductsScreen extends ConsumerStatefulWidget {
@@ -38,16 +41,16 @@ class _ProductsScreenState extends ConsumerState<ProductsScreen> {
     final products = ref.watch(productsProvider);
     final canCreate = ref.watch(sessionProvider.select((s) => s.can('products.create')));
     return Scaffold(
-      appBar: AppBar(title: const Text('Mes articles')),
+      appBar: AppBar(title: Text(context.s.myProducts)),
       body: Column(
         children: [
           Padding(
             padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
             child: TextField(
               controller: _search,
-              decoration: const InputDecoration(
+              decoration: InputDecoration(
                 prefixIcon: Icon(Icons.search),
-                hintText: 'Rechercher un article…',
+                hintText: context.s.searchProduct,
               ),
               onChanged: (v) => ref.read(productSearchProvider.notifier).set(v.trim()),
             ),
@@ -100,9 +103,9 @@ class _Grid extends StatelessWidget {
       return ListView(
         padding: const EdgeInsets.all(32),
         children: [
-          if (offline) const Notice(offlineProducts, color: AppColors.muted),
-          const Text(
-            'Ajoutez vos articles avec un prix (et une photo si vous voulez) : ils seront prêts pour vos ventes.',
+          if (offline) Notice(offlineProducts, color: AppColors.muted),
+          Text(
+            context.s.emptyProducts,
             textAlign: TextAlign.center,
             style: TextStyle(fontSize: 17, color: AppColors.muted),
           ),
@@ -112,7 +115,7 @@ class _Grid extends StatelessWidget {
     return CustomScrollView(
       slivers: [
         if (offline)
-          const SliverPadding(
+          SliverPadding(
             padding: EdgeInsets.symmetric(horizontal: 16),
             sliver: SliverToBoxAdapter(child: Notice(offlineProducts, color: AppColors.muted)),
           ),

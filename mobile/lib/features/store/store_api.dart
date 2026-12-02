@@ -3,6 +3,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../core/api/api_client.dart';
 import '../../core/auth/auth_api.dart';
 import '../../core/providers.dart';
+import '../../l10n/strings.dart';
+import '../../l10n/s_store.dart';
 
 class Member {
   const Member({
@@ -62,9 +64,9 @@ class Team {
 
 /// Libellé d'un rôle pour l'interface.
 String roleLabel(String role) => switch (role) {
-  'OWNER' => 'Propriétaire',
-  'MANAGER' => 'Gérant',
-  _ => 'Vendeur',
+  'OWNER' => S.current.roleOwner,
+  'MANAGER' => S.current.roleManager,
+  _ => S.current.roleSeller,
 };
 
 /// /stores/current, collaborateurs et invitations (01 §5, §6).

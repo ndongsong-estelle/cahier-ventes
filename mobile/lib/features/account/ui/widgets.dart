@@ -1,6 +1,8 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../../core/theme/app_theme.dart';
+import '../../../l10n/strings.dart';
+import '../../../l10n/s_common.dart';
 
 /// Gros bouton principal (64 dp minimum, toute la largeur).
 class BigButton extends StatelessWidget {
@@ -83,7 +85,7 @@ class NoNetwork extends StatelessWidget {
         style: const TextStyle(fontSize: 20),
       ),
       const SizedBox(height: 20),
-      BigButton(label: 'Réessayer', icon: Icons.refresh, onPressed: onRetry),
+      BigButton(label: context.s.retry, icon: Icons.refresh, onPressed: onRetry),
     ],
   );
 }
@@ -157,7 +159,7 @@ class PinPadState extends State<PinPad> {
       mainAxisSize: MainAxisSize.min,
       children: [
         Semantics(
-          label: '${_pin.length} chiffres sur 4',
+          label: context.s.pinDigits(_pin.length),
           child: Row(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
@@ -191,7 +193,7 @@ class PinPadState extends State<PinPad> {
             Expanded(
               child: IconButton(
                 iconSize: 32,
-                tooltip: 'Effacer',
+                tooltip: context.s.erase,
                 onPressed: _back,
                 icon: const Icon(Icons.backspace_outlined),
               ),

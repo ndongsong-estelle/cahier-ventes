@@ -7,8 +7,10 @@ import '../../../core/providers.dart';
 import '../account_flow.dart';
 import 'support.dart';
 import 'widgets.dart';
+import '../../../l10n/strings.dart';
+import '../../../l10n/s_account.dart';
 
-const forgotPinText = 'Code oublié ?';
+String get forgotPinText => S.current.forgotPin;
 
 /// C3. Se connecter.
 class PinLoginScreen extends ConsumerStatefulWidget {
@@ -62,18 +64,18 @@ class _PinLoginScreenState extends ConsumerState<PinLoginScreen> {
 
   Future<void> _forgot() => contactSupport(
     ref,
-    "Bonjour, j'ai oublié mon code secret Sellam Now. Mon numéro : ${ref.read(accountFlowProvider).phone}",
+    context.s.supportForgotPin(ref.read(accountFlowProvider).phone),
   );
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('Se connecter')),
+      appBar: AppBar(title: Text(context.s.signIn)),
       body: ListView(
         padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 16),
         children: [
           Text(
-            'Bonjour ! Tapez votre code secret',
+            context.s.helloTypePin,
             textAlign: TextAlign.center,
             style: Theme.of(context).textTheme.titleLarge,
           ),
@@ -91,7 +93,7 @@ class _PinLoginScreenState extends ConsumerState<PinLoginScreen> {
           const SizedBox(height: 8),
           TextButton(
             onPressed: _forgot,
-            child: const Text(forgotPinText),
+            child: Text(forgotPinText),
           ),
         ],
       ),

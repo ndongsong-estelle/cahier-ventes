@@ -6,12 +6,14 @@ import 'package:material_ui/material_ui.dart';
 import '../../core/api/api_client.dart';
 import '../../core/providers.dart';
 import '../../core/theme/app_theme.dart';
+import '../../l10n/strings.dart';
+import '../../l10n/s_more.dart';
 
-const exports = {
-  'sales.csv': 'Ventes (Excel)',
-  'payments.csv': 'Paiements (Excel)',
-  'debts.csv': 'Dettes (Excel)',
-  'summary.pdf': 'Récapitulatif (PDF)',
+Map<String, String> get exports => {
+  'sales.csv': S.current.exportSales,
+  'payments.csv': S.current.exportPayments,
+  'debts.csv': S.current.exportDebts,
+  'summary.pdf': S.current.exportSummary,
 };
 
 /// Exports du propriétaire : ventes, paiements, dettes en CSV (Excel) et récapitulatif PDF.
@@ -47,7 +49,7 @@ class _ExportScreenState extends ConsumerState<ExportScreen> {
     } on ApiException catch (e) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(e.isNetwork ? 'Il faut du réseau pour exporter.' : 'L’export n’a pas pu être préparé.')),
+          SnackBar(content: Text(context.s.exportError(e.isNetwork))),
         );
       }
     } finally {
@@ -57,14 +59,14 @@ class _ExportScreenState extends ConsumerState<ExportScreen> {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(title: const Text('Exporter')),
+    appBar: AppBar(title: Text(context.s.export)),
     body: ListView(
       padding: const EdgeInsets.all(16),
       children: [
         Wrap(
           spacing: 8,
           children: [
-            for (final p in const {'week': 'Cette semaine', 'month': 'Ce mois', 'last': 'Mois dernier'}.entries)
+            for (final p in {'week': context.s.thisWeek, 'month': context.s.thisMonth, 'last': context.s.lastMonth}.entries)
               ChoiceChip(label: Text(p.value), selected: _period == p.key, onSelected: (_) => setState(() => _period = p.key)),
           ],
         ),
@@ -79,8 +81,8 @@ class _ExportScreenState extends ConsumerState<ExportScreen> {
             ),
           ),
         const SizedBox(height: 8),
-        const Text(
-          'Les fichiers Excel s’ouvrent directement, accents compris.',
+        Text(
+          context.s.excelHint,
           style: TextStyle(color: AppColors.muted),
         ),
       ],

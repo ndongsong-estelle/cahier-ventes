@@ -9,6 +9,9 @@ import '../../../core/auth/session.dart';
 import '../../../core/providers.dart';
 import '../account_flow.dart';
 import 'widgets.dart';
+import '../../../l10n/strings.dart';
+import '../../../l10n/s_account.dart';
+import '../../../l10n/s_common.dart';
 
 /// Code reçu par SMS (remplissage automatique, "Renvoyer" après 60 s, expiration 10 min).
 class OtpScreen extends ConsumerStatefulWidget {
@@ -123,12 +126,12 @@ class _OtpScreenState extends ConsumerState<OtpScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('Code reçu par SMS')),
+      appBar: AppBar(title: Text(context.s.smsCodeTitle)),
       body: ListView(
         padding: const EdgeInsets.all(24),
         children: [
           Text(
-            'Tapez le code reçu au ${ref.watch(accountFlowProvider).phone}',
+            context.s.typeSmsCode(ref.watch(accountFlowProvider).phone),
             style: const TextStyle(fontSize: 18),
           ),
           const SizedBox(height: 16),
@@ -147,12 +150,12 @@ class _OtpScreenState extends ConsumerState<OtpScreen> {
           ),
           if (_error != null) Notice(_error!),
           const SizedBox(height: 16),
-          BigButton(label: 'Continuer', busy: _busy, onPressed: _verify),
+          BigButton(label: context.s.continueLabel, busy: _busy, onPressed: _verify),
           const SizedBox(height: 8),
           TextButton(
             onPressed: _wait > 0 || _sending ? null : _send,
             child: Text(
-              _wait > 0 ? 'Renvoyer le code ($_wait s)' : 'Renvoyer le code',
+              context.s.resendCode(_wait),
             ),
           ),
         ],

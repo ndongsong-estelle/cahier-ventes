@@ -1,4 +1,7 @@
+import '../../l10n/strings.dart';
+
 /// Montants en int FCFA, jamais de float. Espaces insécables : "15 000 FCFA" ne se coupe pas.
+/// En anglais : "15,000 FCFA".
 const String nbsp = ' ';
 
 String formatFcfa(int amount) {
@@ -6,7 +9,9 @@ String formatFcfa(int amount) {
   final digits = amount.abs().toString();
   final buffer = StringBuffer();
   for (var i = 0; i < digits.length; i++) {
-    if (i > 0 && (digits.length - i) % 3 == 0) buffer.write(nbsp);
+    if (i > 0 && (digits.length - i) % 3 == 0) {
+      buffer.write(S.current.isEn ? ',' : nbsp);
+    }
     buffer.write(digits[i]);
   }
   return '${negative ? '-' : ''}$buffer${nbsp}FCFA';

@@ -7,6 +7,9 @@ import '../../../core/auth/weak_pin.dart';
 import '../../../core/providers.dart';
 import '../account_flow.dart';
 import 'widgets.dart';
+import '../../../l10n/strings.dart';
+import '../../../l10n/s_account.dart';
+import '../../../l10n/s_common.dart';
 
 /// Nouveau code secret : après un code provisoire, ou premier code (passage en mode sans vérification).
 class NewPinScreen extends ConsumerStatefulWidget {
@@ -32,11 +35,11 @@ class _NewPinScreenState extends ConsumerState<NewPinScreen> {
   Future<void> _save() async {
     String? problem;
     if (!RegExp(r'^\d{4}$').hasMatch(_pin.text)) {
-      problem = 'Le code secret a 4 chiffres.';
+      problem = context.s.pinFourDigits;
     } else if (isWeakPin(_pin.text)) {
-      problem = 'Choisissez un code plus difficile à deviner.';
+      problem = context.s.weakPin;
     } else if (_pin.text != _pin2.text) {
-      problem = 'Les deux codes ne sont pas pareils.';
+      problem = context.s.pinsDiffer;
     }
     setState(() => _error = problem);
     if (problem != null) return;
@@ -60,26 +63,26 @@ class _NewPinScreenState extends ConsumerState<NewPinScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('Code secret')),
+      appBar: AppBar(title: Text(context.s.pin)),
       body: ListView(
         padding: const EdgeInsets.all(24),
         children: [
           if (ref.watch(sessionProvider.select((s) => s.needsPin))) ...[
-            const Text(
-              'Choisissez un code secret : il sera demandé pour ouvrir votre magasin sur un autre téléphone.',
+            Text(
+              context.s.chooseNewPinWhy,
               style: TextStyle(fontSize: 17),
             ),
             const SizedBox(height: 16),
           ],
           PinField(
-            label: 'Choisissez un nouveau code secret',
+            label: context.s.chooseNewPin,
             controller: _pin,
           ),
           const SizedBox(height: 16),
-          PinField(label: 'Tapez-le encore une fois', controller: _pin2),
+          PinField(label: context.s.typeAgain, controller: _pin2),
           if (_error != null) Notice(_error!),
           const SizedBox(height: 24),
-          BigButton(label: 'Continuer', busy: _busy, onPressed: _save),
+          BigButton(label: context.s.continueLabel, busy: _busy, onPressed: _save),
         ],
       ),
     );

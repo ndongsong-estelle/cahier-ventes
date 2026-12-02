@@ -12,10 +12,13 @@ import '../../../core/router/router.dart';
 import '../../../core/theme/app_theme.dart';
 import '../account_flow.dart';
 import 'widgets.dart';
+import '../../../l10n/strings.dart';
+import '../../../l10n/s_account.dart';
+import '../../../l10n/s_common.dart';
 
-const whatsappButton = 'Vérifier avec WhatsApp';
-const smsFallback = 'Pas de WhatsApp ? Recevoir un code par SMS';
-const expiredText = 'Le délai est dépassé. Recommencez la vérification.';
+String get whatsappButton => S.current.verifyWithWhatsapp;
+String get smsFallback => S.current.smsFallback;
+String get expiredText => S.current.verificationExpired;
 
 /// Vérification par WhatsApp : l'utilisateur envoie un message prérempli, l'app attend le statut.
 class WhatsAppScreen extends ConsumerStatefulWidget {
@@ -118,25 +121,25 @@ class _WhatsAppScreenState extends ConsumerState<WhatsAppScreen> {
   Widget build(BuildContext context) {
     final flow = ref.watch(accountFlowProvider);
     return Scaffold(
-      appBar: AppBar(title: const Text('Vérifier mon numéro')),
+      appBar: AppBar(title: Text(context.s.verifyMyNumber)),
       body: ListView(
         padding: const EdgeInsets.all(24),
         children: [
           Text(
-            'Nous allons vérifier le ${flow.phone}.',
+            context.s.weWillVerify(flow.phone),
             style: const TextStyle(fontSize: 18),
           ),
           const SizedBox(height: 8),
-          const Text(
-            'Touchez le bouton : WhatsApp s’ouvre avec un message déjà écrit. Envoyez-le, puis revenez ici.',
+          Text(
+            context.s.whatsappHowTo,
             style: TextStyle(fontSize: 16, color: AppColors.muted),
           ),
           const SizedBox(height: 24),
           if (_error != null) Notice(_error!),
           if (_expired) ...[
-            const Notice(expiredText),
+            Notice(expiredText),
             BigButton(
-              label: 'Recommencer',
+              label: context.s.startAgain,
               icon: Icons.refresh,
               busy: _busy,
               onPressed: _begin,
@@ -150,7 +153,7 @@ class _WhatsAppScreenState extends ConsumerState<WhatsAppScreen> {
             ),
             if (_start != null) ...[
               const SizedBox(height: 20),
-              const Row(
+              Row(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
                   // Icône fixe : une animation sans fin empêcherait les tests de se stabiliser.
@@ -158,7 +161,7 @@ class _WhatsAppScreenState extends ConsumerState<WhatsAppScreen> {
                   SizedBox(width: 12),
                   Flexible(
                     child: Text(
-                      'En attente de votre message…',
+                      context.s.waitingForMessage,
                       style: TextStyle(color: AppColors.muted),
                     ),
                   ),
@@ -170,7 +173,7 @@ class _WhatsAppScreenState extends ConsumerState<WhatsAppScreen> {
             const SizedBox(height: 24),
             TextButton(
               onPressed: () => context.pushReplacement(Routes.accountSms),
-              child: const Text(smsFallback, textAlign: TextAlign.center),
+              child: Text(smsFallback, textAlign: TextAlign.center),
             ),
           ],
         ],

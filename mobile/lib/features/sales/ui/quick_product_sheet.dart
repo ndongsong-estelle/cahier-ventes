@@ -8,6 +8,9 @@ import '../../account/ui/widgets.dart';
 import '../../products/product.dart';
 import '../../products/ui/product_form_screen.dart' show stockHelp;
 import '../sale_queue.dart';
+import '../../../l10n/strings.dart';
+import '../../../l10n/s_products.dart';
+import '../../../l10n/s_sales.dart';
 
 /// Créer un article pendant la vente (01 §4) : nom, photo, prix, quantité facultative.
 /// L'article part dans la file d'envoi (même sans réseau) et revient à l'appelant pour le panier.
@@ -40,11 +43,11 @@ class _QuickProductSheetState extends ConsumerState<QuickProductSheet> {
     final q = _quantity.text.trim();
     String? problem;
     if (_name.text.trim().isEmpty) {
-      problem = "Écrivez le nom de l'article.";
+      problem = context.s.nameRequired;
     } else if (price == null || price <= 0) {
-      problem = 'Le prix de vente doit être plus grand que 0.';
+      problem = context.s.priceRequired;
     } else if (q.isNotEmpty && !RegExp(r'^\d+$').hasMatch(q)) {
-      problem = 'La quantité est un nombre entier.';
+      problem = context.s.quantityWhole;
     }
     setState(() => _error = problem);
     if (problem != null) return;
@@ -72,7 +75,7 @@ class _QuickProductSheetState extends ConsumerState<QuickProductSheet> {
           'selling_price': price,
           'stock_quantity': quantity,
         },
-        label: 'Nouvel article : ${product.name}',
+        label: S.current.newProductOp(product.name),
         createdAt: DateTime.now(),
       ),
     );
@@ -84,7 +87,7 @@ class _QuickProductSheetState extends ConsumerState<QuickProductSheet> {
           kind: 'photo',
           path: '/products/$id/photo',
           file: photo,
-          label: 'Photo : ${product.name}',
+          label: S.current.photoOp(product.name),
           createdAt: DateTime.now(),
         ),
       );
@@ -107,24 +110,24 @@ class _QuickProductSheetState extends ConsumerState<QuickProductSheet> {
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Text('Nouvel article', style: Theme.of(context).textTheme.titleLarge),
+          Text(context.s.newProduct, style: Theme.of(context).textTheme.titleLarge),
           const SizedBox(height: 12),
           TextField(
             controller: _name,
             textCapitalization: TextCapitalization.sentences,
-            decoration: const InputDecoration(labelText: "Nom de l'article *"),
+            decoration: InputDecoration(labelText: context.s.productName),
           ),
           const SizedBox(height: 12),
           TextField(
             controller: _price,
             keyboardType: TextInputType.number,
-            decoration: const InputDecoration(labelText: 'Prix de vente *', suffixText: 'FCFA'),
+            decoration: InputDecoration(labelText: context.s.sellingPrice, suffixText: 'FCFA'),
           ),
           const SizedBox(height: 12),
           TextField(
             controller: _quantity,
             keyboardType: TextInputType.number,
-            decoration: const InputDecoration(labelText: 'Quantité en stock', helperText: stockHelp),
+            decoration: InputDecoration(labelText: context.s.stockQuantity, helperText: stockHelp),
           ),
           Align(
             alignment: Alignment.centerLeft,
@@ -134,13 +137,13 @@ class _QuickProductSheetState extends ConsumerState<QuickProductSheet> {
                 if (p != null) setState(() => _photo = p);
               },
               icon: Icon(_photo == null ? Icons.photo_camera_outlined : Icons.check_circle),
-              label: Text(_photo == null ? 'Ajouter une photo' : 'Photo ajoutée'),
+              label: Text(_photo == null ? context.s.addPhoto : context.s.photoAdded),
             ),
           ),
           if (_error != null) Notice(_error!),
           const SizedBox(height: 8),
           BigButton(
-            label: 'Ajouter au panier',
+            label: context.s.addToCart,
             icon: Icons.add_shopping_cart,
             busy: _busy,
             onPressed: _save,

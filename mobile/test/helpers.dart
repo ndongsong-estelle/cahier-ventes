@@ -7,6 +7,7 @@ import 'package:sellam_now/core/db/database.dart';
 import 'package:sellam_now/core/db/settings_store.dart';
 import 'package:sellam_now/core/providers.dart';
 import 'package:sellam_now/core/ui/share.dart';
+import 'package:sellam_now/l10n/locale_controller.dart';
 import 'package:dio/dio.dart';
 import 'package:drift/drift.dart' show DatabaseConnection, driftRuntimeOptions;
 import 'package:drift/native.dart';
@@ -105,7 +106,11 @@ class TestEnv {
     httpAdapterProvider.overrideWithValue(server),
     sharerProvider.overrideWithValue(sharer),
     urlOpenerProvider.overrideWithValue((uri) async => opened.add(uri)),
+    deviceLanguageProvider.overrideWithValue(deviceLanguage),
   ];
+
+  /// Langue du téléphone simulé : français par défaut (les tests lisent les textes français).
+  String deviceLanguage = 'fr';
 
   final sharer = FakeSharer();
 

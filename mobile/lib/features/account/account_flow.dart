@@ -2,6 +2,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/api/api_client.dart';
 import '../../core/auth/auth_api.dart';
+import '../../l10n/strings.dart';
+import '../../l10n/s_account.dart';
 
 /// Ce que l'on sait pendant le parcours de connexion.
 class AccountFlow {
@@ -53,11 +55,9 @@ String? normalizePhone(String raw) {
   return RegExp(r'^2376\d{8}$').hasMatch(d) ? '+$d' : null;
 }
 
-const noNetworkMessage =
-    'Il faut internet pour ouvrir votre compte. Réessayez quand vous avez du réseau.';
+String get noNetworkMessage => S.current.noNetwork;
 
-const serverDownMessage =
-    'Le service est momentanément indisponible. Réessayez dans un instant.';
+String get serverDownMessage => S.current.serverDown;
 
 /// Phrase courte à montrer pour une erreur d'API.
 String messageFor(ApiException e) {
@@ -65,18 +65,18 @@ String messageFor(ApiException e) {
   // Panne du serveur : jamais de message technique (SQL, trace) devant le commerçant.
   if ((e.status ?? 0) >= 500) return serverDownMessage;
   return switch (e.code) {
-    'weak_pin' => 'Choisissez un code plus difficile à deviner.',
-    'wrong_pin' => "Ce n'est pas le bon code secret.",
-    'locked' => e.message ?? "Trop d'essais. Réessayez dans 15 minutes.",
-    'invalid_phone' => 'Ce numéro ne semble pas correct.',
-    'phone_taken' => 'Ce numéro a déjà un compte. Connectez-vous.',
-    'wrong_code' => 'Ce code ne marche pas. Vérifiez le SMS.',
-    'expired' => 'Ce code a expiré. Demandez-en un nouveau.',
-    'too_soon' => 'Patientez une minute avant de demander un nouveau code.',
+    'weak_pin' => S.current.weakPin,
+    'wrong_pin' => S.current.wrongPin,
+    'locked' => e.message ?? S.current.tooManyTries,
+    'invalid_phone' => S.current.invalidPhone,
+    'phone_taken' => S.current.phoneTaken,
+    'wrong_code' => S.current.wrongCode,
+    'expired' => S.current.codeExpired,
+    'too_soon' => S.current.tooSoon,
     'no_pin' =>
-      "Ce compte n'a pas de code secret. Contactez l'aide sur WhatsApp.",
+      S.current.noPin,
     'channel_disabled' ||
-    'verification_required' => 'La connexion a changé. Recommencez, s’il vous plaît.',
-    _ => e.message ?? 'Un problème est survenu. Réessayez.',
+    'verification_required' => S.current.flowChanged,
+    _ => e.message ?? S.current.genericError,
   };
 }

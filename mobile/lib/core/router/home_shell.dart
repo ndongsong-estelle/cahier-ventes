@@ -3,6 +3,8 @@ import 'package:material_ui/material_ui.dart';
 
 import '../theme/app_theme.dart';
 import 'router.dart';
+import '../../l10n/strings.dart';
+import '../../l10n/s_common.dart';
 
 class _Tab {
   const _Tab(this.icon, this.selectedIcon, this.label);
@@ -11,11 +13,11 @@ class _Tab {
   final String label;
 }
 
-const _tabs = [
-  _Tab(Icons.home_outlined, Icons.home, 'Accueil'),
-  _Tab(Icons.inventory_2_outlined, Icons.inventory_2, 'Articles'),
-  _Tab(Icons.people_outline, Icons.people, 'Clients'),
-  _Tab(Icons.more_horiz, Icons.more_horiz, 'Plus'),
+List<_Tab> get _tabs => [
+  _Tab(Icons.home_outlined, Icons.home, S.current.tabHome),
+  _Tab(Icons.inventory_2_outlined, Icons.inventory_2, S.current.tabProducts),
+  _Tab(Icons.people_outline, Icons.people, S.current.tabCustomers),
+  _Tab(Icons.more_horiz, Icons.more_horiz, S.current.tabMore),
 ];
 
 /// Barre du bas des maquettes : deux onglets, le "+" central (Nouvelle vente), deux onglets.
@@ -74,15 +76,15 @@ class HomeShell extends StatelessWidget {
                   child: Center(
                     child: Semantics(
                       button: true,
-                      label: 'Nouvelle vente',
+                      label: context.s.newSale,
                       child: Material(
                         color: AppColors.violet,
                         shape: const CircleBorder(),
                         child: InkWell(
                           customBorder: const CircleBorder(),
                           onTap: () => context.push(Routes.newSale),
-                          child: const Tooltip(
-                            message: 'Nouvelle vente',
+                          child: Tooltip(
+                            message: context.s.newSale,
                             child: SizedBox(
                               width: 52,
                               height: 52,

@@ -14,10 +14,14 @@ import '../receipt.dart';
 import '../sale_queue.dart';
 import '../sales_api.dart';
 import 'checkout_screen.dart' show methods;
+import '../../../l10n/strings.dart';
+import '../../../l10n/s_common.dart';
+import '../../../l10n/s_products.dart';
+import '../../../l10n/s_sales.dart';
 
-const shareReceiptLabel = 'Partager le reçu';
-const cancelSaleLabel = 'Annuler la vente';
-const salePaymentLabel = 'Enregistrer un paiement';
+String get shareReceiptLabel => S.current.shareReceipt;
+String get cancelSaleLabel => S.current.cancelSale;
+String get salePaymentLabel => S.current.recordPayment;
 
 /// Détail d'une vente : lignes, remise, total, payé, reste, paiements ; reçu, paiement, annulation.
 class SaleScreen extends ConsumerWidget {
@@ -37,15 +41,15 @@ class SaleScreen extends ConsumerWidget {
         kind: 'payment',
         path: '/sales/${sale.id}/payments',
         body: {'id': id, 'amount': r.$1, 'method': r.$2},
-        label: 'Paiement ${sale.number} : ${formatFcfa(r.$1)}',
+        label: S.current.paymentOp(sale.number, formatFcfa(r.$1)),
         createdAt: DateTime.now(),
       ),
     );
     if (!context.mounted) return;
     final text = switch (result) {
-      Sent() => 'Paiement enregistré.',
-      Queued() => 'Pas de réseau : le paiement sera envoyé dès que possible.',
-      Refused(:final error) => error.message ?? 'Paiement refusé.',
+      Sent() => S.current.paymentRecorded,
+      Queued() => S.current.paymentQueued,
+      Refused(:final error) => error.message ?? S.current.paymentRefused,
     };
     ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(text)));
     ref.invalidate(saleDetailProvider(saleId));
@@ -69,7 +73,7 @@ class SaleScreen extends ConsumerWidget {
     final sale = ref.watch(saleDetailProvider(saleId));
     final s = ref.watch(sessionProvider);
     return Scaffold(
-      appBar: AppBar(title: Text(sale.value?.number ?? 'Vente')),
+      appBar: AppBar(title: Text(sale.value?.number ?? context.s.sale)),
       body: sale.when(
         loading: () => const Center(child: CircularProgressIndicator()),
         error: (e, _) => Padding(
@@ -101,10 +105,10 @@ class SaleScreen extends ConsumerWidget {
                   },
                 ),
               ),
-              if (d.cancelReason != null) Text('Motif : ${d.cancelReason}'),
+              if (d.cancelReason != null) Text(context.s.reasonLine(d.cancelReason!)),
               if (d.customerName != null) ...[
                 const SizedBox(height: 8),
-                Text('Client : ${d.customerName}${d.customerPhone == null ? '' : ' · ${d.customerPhone}'}'),
+                Text(context.s.customerLine(d.customerName, d.customerPhone)),
               ],
               const SizedBox(height: 12),
               for (final l in d.lines)
@@ -115,17 +119,17 @@ class SaleScreen extends ConsumerWidget {
                   trailing: Text(formatFcfa(l.total), style: const TextStyle(fontWeight: FontWeight.w600)),
                 ),
               const Divider(),
-              row('Sous-total', formatFcfa(d.gross)),
-              if (d.discount > 0) row('Remise', '- ${formatFcfa(d.discount)}', color: AppColors.success),
-              row('Total', formatFcfa(d.net), strong: true),
-              row('Payé', formatFcfa(d.paid), color: AppColors.success),
-              row('Reste à payer', formatFcfa(d.remaining), color: d.remaining > 0 ? AppColors.coralDark : null),
+              row(context.s.subtotal, formatFcfa(d.gross)),
+              if (d.discount > 0) row(context.s.discount, '- ${formatFcfa(d.discount)}', color: AppColors.success),
+              row(context.s.total, formatFcfa(d.net), strong: true),
+              row(context.s.paid, formatFcfa(d.paid), color: AppColors.success),
+              row(context.s.remaining, formatFcfa(d.remaining), color: d.remaining > 0 ? AppColors.coralDark : null),
               if (d.payments.isNotEmpty) ...[
                 const SizedBox(height: 12),
-                Text('Paiements', style: Theme.of(context).textTheme.titleMedium),
+                Text(context.s.payments, style: Theme.of(context).textTheme.titleMedium),
                 for (final p in d.payments)
                   Text(
-                    '${formatTime(p.paidAt)} · ${p.amount < 0 ? 'Remboursement ' : ''}${formatFcfa(p.amount.abs())} · ${methods[p.method] ?? p.method}',
+                    '${formatTime(p.paidAt)} · ${p.amount < 0 ? context.s.refundPrefix : ''}${formatFcfa(p.amount.abs())} · ${methods[p.method] ?? p.method}',
                     style: const TextStyle(color: AppColors.muted),
                   ),
               ],
@@ -140,7 +144,7 @@ class SaleScreen extends ConsumerWidget {
                 OutlinedButton.icon(
                   onPressed: () => _pay(context, ref, d),
                   icon: const Icon(Icons.payments_outlined),
-                  label: const Text(salePaymentLabel),
+                  label: Text(salePaymentLabel),
                 ),
               ],
               if (!d.cancelled && s.can('sales.cancel')) ...[
@@ -149,7 +153,7 @@ class SaleScreen extends ConsumerWidget {
                   style: TextButton.styleFrom(foregroundColor: AppColors.coralDark),
                   onPressed: () => _cancel(context, ref, d),
                   icon: const Icon(Icons.undo),
-                  label: const Text(cancelSaleLabel),
+                  label: Text(cancelSaleLabel),
                 ),
               ],
             ],
@@ -181,12 +185,12 @@ class _PaymentDialogState extends State<_PaymentDialog> {
 
   @override
   Widget build(BuildContext context) => AlertDialog(
-    title: const Text(salePaymentLabel),
+    title: Text(salePaymentLabel),
     content: SingleChildScrollView(
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          TextField(controller: _amount, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'Montant reçu', suffixText: 'FCFA')),
+          TextField(controller: _amount, keyboardType: TextInputType.number, decoration: InputDecoration(labelText: context.s.amountReceived, suffixText: 'FCFA')),
           Wrap(
             spacing: 6,
             children: [
@@ -199,17 +203,17 @@ class _PaymentDialogState extends State<_PaymentDialog> {
       ),
     ),
     actions: [
-      TextButton(onPressed: () => Navigator.pop(context), child: const Text('Fermer')),
+      TextButton(onPressed: () => Navigator.pop(context), child: Text(context.s.close)),
       FilledButton(
         onPressed: () {
           final a = parseFcfa(_amount.text) ?? 0;
           if (a <= 0 || a > widget.remaining) {
-            setState(() => _error = 'Entre 1 et ${formatFcfa(widget.remaining)}.');
+            setState(() => _error = context.s.betweenOneAnd(formatFcfa(widget.remaining)));
             return;
           }
           Navigator.pop(context, (a, _method));
         },
-        child: const Text('Enregistrer'),
+        child: Text(context.s.save),
       ),
     ],
   );
@@ -234,28 +238,28 @@ class _CancelDialogState extends State<_CancelDialog> {
 
   @override
   Widget build(BuildContext context) => AlertDialog(
-    title: const Text('Annuler la vente ?'),
+    title: Text(context.s.cancelSaleQuestion),
     content: Column(
       mainAxisSize: MainAxisSize.min,
       children: [
-        const Text('Le stock est remis et l’argent reçu est noté comme remboursé. La vente reste dans l’historique.'),
+        Text(context.s.cancelSaleExplain),
         const SizedBox(height: 12),
-        TextField(controller: _reason, decoration: const InputDecoration(labelText: 'Motif')),
+        TextField(controller: _reason, decoration: InputDecoration(labelText: context.s.reason)),
         if (_error != null) Notice(_error!),
       ],
     ),
     actions: [
-      TextButton(onPressed: () => Navigator.pop(context), child: const Text('Garder la vente')),
+      TextButton(onPressed: () => Navigator.pop(context), child: Text(context.s.keepSale)),
       FilledButton(
         style: FilledButton.styleFrom(backgroundColor: AppColors.coralDark),
         onPressed: () {
           if (_reason.text.trim().length < 2) {
-            setState(() => _error = 'Indiquez le motif.');
+            setState(() => _error = context.s.enterReason);
             return;
           }
           Navigator.pop(context, _reason.text.trim());
         },
-        child: const Text('Annuler la vente'),
+        child: Text(context.s.cancelSale),
       ),
     ],
   );

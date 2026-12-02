@@ -1,4 +1,6 @@
 import '../api/api_client.dart';
+import '../../l10n/strings.dart';
+import '../../l10n/s_common.dart';
 
 /// Canaux de vérification annoncés par GET /auth/config.
 class AuthConfig {
@@ -72,7 +74,7 @@ class StoreInfo {
     subscription: ((j['subscription'] as Map?)?['status'] as String?) ?? 'trial',
     salesBlocked: (j['subscription'] as Map?)?['sales_blocked'] == true,
     id: '${j['id']}',
-    name: (j['name'] as String?) ?? 'Mon magasin',
+    name: (j['name'] as String?) ?? S.current.myShop,
     phone: j['phone'] as String?,
     address: j['address'] as String?,
     city: j['city'] as String?,

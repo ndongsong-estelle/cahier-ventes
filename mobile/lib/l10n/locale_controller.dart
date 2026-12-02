@@ -2,7 +2,7 @@ import 'dart:ui' show Locale, PlatformDispatcher;
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../providers.dart';
+import '../core/providers.dart';
 
 /// Langues de l'app : français (par défaut) et anglais.
 const supportedAppLocales = [Locale('fr'), Locale('en')];
@@ -15,7 +15,7 @@ class LocaleController extends Notifier<Locale> {
   @override
   Locale build() {
     _load();
-    return _fromCode(PlatformDispatcher.instance.locale.languageCode);
+    return _fromCode(ref.read(deviceLanguageProvider));
   }
 
   Future<void> _load() async {
@@ -34,4 +34,9 @@ class LocaleController extends Notifier<Locale> {
 
 final localeProvider = NotifierProvider<LocaleController, Locale>(
   LocaleController.new,
+);
+
+/// Langue du téléphone (remplacée dans les tests par 'fr').
+final deviceLanguageProvider = Provider<String>(
+  (ref) => PlatformDispatcher.instance.locale.languageCode,
 );

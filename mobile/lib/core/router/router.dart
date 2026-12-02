@@ -25,6 +25,8 @@ import '../../features/store/ui/store_screen.dart';
 import '../auth/session.dart';
 import '../theme/brand.dart';
 import 'home_shell.dart';
+import '../../l10n/strings.dart';
+import '../../l10n/s_common.dart';
 
 abstract final class Routes {
   static const loading = '/chargement';
@@ -191,7 +193,7 @@ class LoadingScreen extends StatelessWidget {
   );
 }
 
-const notFoundText = 'Page introuvable';
+String get notFoundText => S.current.pageNotFound;
 
 /// Adresse inconnue (par exemple un ancien écran de la v4) : retour à l'accueil.
 class NotFoundScreen extends StatelessWidget {
@@ -199,11 +201,11 @@ class NotFoundScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(title: const Text(notFoundText)),
+    appBar: AppBar(title: Text(notFoundText)),
     body: Center(
       child: TextButton(
         onPressed: () => context.go(Routes.today),
-        child: const Text("Revenir à l'accueil"),
+        child: Text(context.s.backHome),
       ),
     ),
   );

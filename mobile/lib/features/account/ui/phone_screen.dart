@@ -11,8 +11,11 @@ import '../../../core/theme/brand.dart';
 import '../account_flow.dart';
 import 'support.dart';
 import 'widgets.dart';
+import '../../../l10n/strings.dart';
+import '../../../l10n/s_account.dart';
+import '../../../l10n/s_common.dart';
 
-const welcomeText = 'Vos ventes, sans tracas.';
+String get welcomeText => S.current.welcome;
 
 /// Numéro +237, puis le parcours annoncé par /auth/config.
 class PhoneScreen extends ConsumerStatefulWidget {
@@ -38,7 +41,7 @@ class _PhoneScreenState extends ConsumerState<PhoneScreen> {
   Future<void> _continue() async {
     final phone = normalizePhone(_phone.text);
     if (phone == null) {
-      setState(() => _error = 'Ce numéro ne semble pas correct.');
+      setState(() => _error = context.s.invalidPhone);
       return;
     }
     setState(() {
@@ -100,7 +103,7 @@ class _PhoneScreenState extends ConsumerState<PhoneScreen> {
               ),
             ),
             const SizedBox(height: 8),
-            const Text(
+            Text(
               welcomeText,
               textAlign: TextAlign.center,
               style: TextStyle(fontSize: 18, color: AppColors.muted),
@@ -114,8 +117,8 @@ class _PhoneScreenState extends ConsumerState<PhoneScreen> {
                 keyboardType: TextInputType.phone,
                 autofillHints: const [AutofillHints.telephoneNumberNational],
                 style: const TextStyle(fontSize: 24),
-                decoration: const InputDecoration(
-                  labelText: 'Votre numéro',
+                decoration: InputDecoration(
+                  labelText: context.s.yourNumber,
                   prefixText: '+237 ',
                   prefixStyle: TextStyle(fontSize: 24, color: AppColors.text),
                 ),
@@ -123,20 +126,20 @@ class _PhoneScreenState extends ConsumerState<PhoneScreen> {
               ),
               if (_error != null) Notice(_error!),
               if (_noPin) ...[
-                const Notice(
-                  "Ce compte n'a pas encore de code secret. L'aide vous en donne un sur WhatsApp.",
+                Notice(
+                  context.s.noPinYet,
                 ),
                 OutlinedButton.icon(
                   onPressed: () => contactSupport(
                     ref,
-                    "Bonjour, j'ai besoin d'un code secret pour Sellam Now. Mon numéro : ${ref.read(accountFlowProvider).phone}",
+                    context.s.supportNeedPin(ref.read(accountFlowProvider).phone),
                   ),
                   icon: const Icon(Icons.chat_outlined),
-                  label: const Text("Contacter l'aide"),
+                  label: Text(context.s.contactSupport),
                 ),
               ],
               const SizedBox(height: 24),
-              BigButton(label: 'Continuer', busy: _busy, onPressed: _continue),
+              BigButton(label: context.s.continueLabel, busy: _busy, onPressed: _continue),
             ],
           ],
         ),

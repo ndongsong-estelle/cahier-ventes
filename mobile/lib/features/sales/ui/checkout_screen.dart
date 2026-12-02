@@ -13,18 +13,23 @@ import '../../customers/customers_api.dart';
 import '../cart.dart';
 import '../receipt.dart';
 import '../sale_queue.dart';
+import '../../../l10n/strings.dart';
+import '../../../l10n/s_account.dart';
+import '../../../l10n/s_common.dart';
+import '../../../l10n/s_customers.dart';
+import '../../../l10n/s_sales.dart';
 
-const methods = {
-  'cash': 'Espèces',
+Map<String, String> get methods => {
+  'cash': S.current.methodCash,
   'orange_money': 'Orange Money',
   'mtn_momo': 'MTN Mobile Money',
-  'transfer': 'Virement',
-  'other': 'Autre',
+  'transfer': S.current.methodTransfer,
+  'other': S.current.methodOther,
 };
 
-const chooseCustomerLabel = 'Choisir le client';
-const confirmLabel = 'Encaisser';
-const queuedText = 'Pas de réseau : la vente est gardée et sera envoyée dès que possible.';
+String get chooseCustomerLabel => S.current.chooseCustomer;
+String get confirmLabel => S.current.checkout;
+String get queuedText => S.current.saleQueued;
 
 /// Encaisser : montant reçu, moyen, client (obligatoire s'il reste à payer).
 class CheckoutScreen extends ConsumerStatefulWidget {
@@ -72,7 +77,7 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
     final cart = ref.read(cartProvider);
     final remaining = cart.net - _amount.clamp(0, cart.net);
     if (remaining > 0 && _customer == null) {
-      setState(() => _error = 'Choisissez le client : il reste ${formatFcfa(remaining)} à payer.');
+      setState(() => _error = context.s.chooseCustomerRemaining(formatFcfa(remaining)));
       return;
     }
     setState(() {
@@ -99,7 +104,7 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
         kind: 'sale',
         path: '/sales',
         body: body,
-        label: 'Vente de ${formatFcfa(cart.net)}${c == null ? '' : ' à ${c.name}'}',
+        label: S.current.saleLabel(formatFcfa(cart.net), c?.name),
         createdAt: DateTime.now(),
       ),
     );
@@ -113,14 +118,14 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
         ref.read(cartProvider.notifier).clear();
         final sale = response['sale'] as Map<String, dynamic>? ?? const {};
         await _done(
-          title: 'Vente enregistrée',
+          title: context.s.saleRecorded,
           number: sale['number'] as String?,
           change: (response['change'] as num?)?.toInt() ?? 0,
           saleId: sale['id'] as String?,
         );
       case Queued():
         ref.read(cartProvider.notifier).clear();
-        await _done(title: 'Vente gardée', message: queuedText);
+        await _done(title: context.s.saleSaved, message: queuedText);
     }
   }
 
@@ -140,10 +145,10 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
         content: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            if (number != null) Text('Reçu $number', style: const TextStyle(fontSize: 18)),
+            if (number != null) Text(context.s.receiptNumber(number), style: const TextStyle(fontSize: 18)),
             if (change > 0) ...[
               const SizedBox(height: 8),
-              Text('Monnaie à rendre : ${formatFcfa(change)}', style: titleStyle(size: 20, color: AppColors.success)),
+              Text(context.s.changeDue(formatFcfa(change)), style: titleStyle(size: 20, color: AppColors.success)),
             ],
             if (message != null) Text(message, textAlign: TextAlign.center),
           ],
@@ -153,16 +158,16 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
             TextButton.icon(
               onPressed: () => shareReceipt(context, ref, saleId, number),
               icon: const Icon(Icons.share_outlined),
-              label: const Text('Partager le reçu'),
+              label: Text(context.s.shareReceipt),
             ),
             TextButton(
               onPressed: () => Navigator.pop(context, 'detail'),
-              child: const Text('Voir la vente'),
+              child: Text(context.s.viewSale),
             ),
           ],
           FilledButton(
             onPressed: () => Navigator.pop(context, 'new'),
-            child: const Text('Nouvelle vente'),
+            child: Text(context.s.newSale),
           ),
         ],
       ),
@@ -179,11 +184,11 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
     final remaining = cart.net - amount.clamp(0, cart.net);
     final change = amount - cart.net;
     return Scaffold(
-      appBar: AppBar(title: const Text('Encaisser')),
+      appBar: AppBar(title: Text(context.s.checkout)),
       body: ListView(
         padding: const EdgeInsets.all(20),
         children: [
-          Text('Total à payer', style: Theme.of(context).textTheme.bodySmall),
+          Text(context.s.totalToPay, style: Theme.of(context).textTheme.bodySmall),
           Text(formatFcfa(cart.net), style: titleStyle(size: 36, color: AppColors.violet)),
           const SizedBox(height: 16),
           TextField(
@@ -191,22 +196,22 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
             controller: _received,
             keyboardType: TextInputType.number,
             style: const TextStyle(fontSize: 22),
-            decoration: const InputDecoration(labelText: 'Montant reçu', suffixText: 'FCFA'),
+            decoration: InputDecoration(labelText: context.s.amountReceived, suffixText: 'FCFA'),
           ),
           Wrap(
             spacing: 8,
             children: [
-              ActionChip(label: const Text('Tout'), onPressed: () => _received.text = '${cart.net}'),
-              ActionChip(label: const Text('Rien pour l’instant'), onPressed: () => _received.text = '0'),
+              ActionChip(label: Text(context.s.fullAmount), onPressed: () => _received.text = '${cart.net}'),
+              ActionChip(label: Text(context.s.nothingForNow), onPressed: () => _received.text = '0'),
             ],
           ),
           const SizedBox(height: 8),
           if (change > 0)
-            Text('Monnaie à rendre : ${formatFcfa(change)}', style: const TextStyle(color: AppColors.success, fontWeight: FontWeight.w600))
+            Text(context.s.changeDue(formatFcfa(change)), style: const TextStyle(color: AppColors.success, fontWeight: FontWeight.w600))
           else if (remaining > 0)
-            Text('Reste à payer : ${formatFcfa(remaining)}', style: const TextStyle(color: AppColors.coralDark, fontWeight: FontWeight.w600)),
+            Text(context.s.balanceDue(formatFcfa(remaining)), style: const TextStyle(color: AppColors.coralDark, fontWeight: FontWeight.w600)),
           const SizedBox(height: 16),
-          Text('Moyen de paiement', style: Theme.of(context).textTheme.titleMedium),
+          Text(context.s.paymentMethod, style: Theme.of(context).textTheme.titleMedium),
           Wrap(
             spacing: 8,
             runSpacing: 4,
@@ -216,17 +221,17 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
             ],
           ),
           const SizedBox(height: 16),
-          Text(remaining > 0 ? 'Client (obligatoire)' : 'Client (facultatif)', style: Theme.of(context).textTheme.titleMedium),
+          Text(remaining > 0 ? context.s.customerRequired : context.s.customerOptional, style: Theme.of(context).textTheme.titleMedium),
           const SizedBox(height: 6),
           if (_customer == null)
-            OutlinedButton.icon(onPressed: _pickCustomer, icon: const Icon(Icons.person_add_alt), label: const Text(chooseCustomerLabel))
+            OutlinedButton.icon(onPressed: _pickCustomer, icon: const Icon(Icons.person_add_alt), label: Text(chooseCustomerLabel))
           else
             Card(
               child: ListTile(
                 leading: const Icon(Icons.person),
                 title: Text(_customer!.name),
                 subtitle: _customer!.phone == null ? null : Text(_customer!.phone!),
-                trailing: IconButton(tooltip: 'Retirer le client', icon: const Icon(Icons.close), onPressed: () => setState(() => _customer = null)),
+                trailing: IconButton(tooltip: context.s.removeCustomer, icon: const Icon(Icons.close), onPressed: () => setState(() => _customer = null)),
               ),
             ),
           if (_error != null) Notice(_error!),
@@ -240,12 +245,12 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
 
 /// Message clair pour un refus du serveur.
 String refusalText(ApiException e) => switch (e.code) {
-  'stock_insufficient' => e.message ?? 'Le stock ne suffit pas.',
-  'customer_required' => 'Choisissez le client : la vente n’est pas entièrement payée.',
-  'unknown_product' => 'Un article de la vente n’existe plus. Retirez-le du panier.',
-  'discount_too_big' => 'La remise dépasse le total.',
-  'subscription_expired' => 'Votre abonnement a expiré : les nouvelles ventes sont bloquées. Contactez Ladons.',
-  _ => e.message ?? 'La vente a été refusée.',
+  'stock_insufficient' => e.message ?? S.current.notEnoughStock,
+  'customer_required' => S.current.customerRequiredUnpaid,
+  'unknown_product' => S.current.unknownProduct,
+  'discount_too_big' => S.current.discountTooBig,
+  'subscription_expired' => S.current.subscriptionBlocked,
+  _ => e.message ?? S.current.saleRefused,
 };
 
 /// Choisir un client existant ou en créer un (nom, téléphone).
@@ -292,11 +297,11 @@ class _CustomerPickerState extends ConsumerState<CustomerPicker> {
     final phoneText = _phone.text.trim();
     final phone = phoneText.isEmpty ? null : normalizePhone(phoneText);
     if (_name.text.trim().isEmpty) {
-      setState(() => _error = 'Écrivez le nom du client.');
+      setState(() => _error = context.s.nameRequired);
       return;
     }
     if (phoneText.isNotEmpty && phone == null) {
-      setState(() => _error = 'Ce numéro ne semble pas correct.');
+      setState(() => _error = context.s.invalidPhone);
       return;
     }
     Navigator.pop(context, Customer(id: const Uuid().v4(), name: _name.text.trim(), phone: phone, isNew: true));
@@ -311,19 +316,19 @@ class _CustomerPickerState extends ConsumerState<CustomerPicker> {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: _creating
             ? [
-                Text('Nouveau client', style: Theme.of(context).textTheme.titleLarge),
+                Text(context.s.newCustomer, style: Theme.of(context).textTheme.titleLarge),
                 const SizedBox(height: 12),
-                TextField(controller: _name, textCapitalization: TextCapitalization.words, decoration: const InputDecoration(labelText: 'Nom du client *')),
+                TextField(controller: _name, textCapitalization: TextCapitalization.words, decoration: InputDecoration(labelText: context.s.customerName)),
                 const SizedBox(height: 12),
-                TextField(controller: _phone, keyboardType: TextInputType.phone, decoration: const InputDecoration(labelText: 'Téléphone', prefixText: '+237 ')),
+                TextField(controller: _phone, keyboardType: TextInputType.phone, decoration: InputDecoration(labelText: context.s.phone, prefixText: '+237 ')),
                 if (_error != null) Notice(_error!),
                 const SizedBox(height: 12),
-                BigButton(label: 'Ajouter ce client', onPressed: _createCustomer),
+                BigButton(label: context.s.addThisCustomer, onPressed: _createCustomer),
               ]
             : [
                 TextField(
                   controller: _search,
-                  decoration: const InputDecoration(prefixIcon: Icon(Icons.search), hintText: 'Rechercher un client…'),
+                  decoration: InputDecoration(prefixIcon: Icon(Icons.search), hintText: context.s.searchCustomer),
                   onChanged: (v) => _load(v.trim()),
                 ),
                 for (final c in _found.take(8))
@@ -340,7 +345,7 @@ class _CustomerPickerState extends ConsumerState<CustomerPicker> {
                     _name.text = _search.text.trim();
                   }),
                   icon: const Icon(Icons.person_add_alt),
-                  label: const Text('Nouveau client'),
+                  label: Text(context.s.newCustomer),
                 ),
               ],
       ),

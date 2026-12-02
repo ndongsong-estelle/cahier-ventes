@@ -14,17 +14,21 @@ import '../../sales/ui/checkout_screen.dart' show methods;
 import '../../sales/sale_queue.dart';
 import '../customers_api.dart';
 import 'common.dart';
+import '../../../l10n/strings.dart';
+import '../../../l10n/s_common.dart';
+import '../../../l10n/s_customers.dart';
+import '../../../l10n/s_sales.dart';
 
-const payDebtLabel = 'Enregistrer un paiement';
-const remindLabel = 'Rappel WhatsApp';
-const callLabel = 'Appeler';
-const pendingPaymentText = 'Un paiement attend le réseau : il partira tout seul.';
+String get payDebtLabel => S.current.recordPayment;
+String get remindLabel => S.current.whatsappReminder;
+String get callLabel => S.current.call;
+String get pendingPaymentText => S.current.paymentWaiting;
 
 String statusLabel(String s) => switch (s) {
-  'PAID' => 'Payée',
-  'PARTIALLY_PAID' => 'Payée en partie',
-  'UNPAID' => 'Non payée',
-  'CANCELLED' => 'Annulée',
+  'PAID' => S.current.statusPaid,
+  'PARTIALLY_PAID' => S.current.statusPartlyPaid,
+  'UNPAID' => S.current.statusUnpaid,
+  'CANCELLED' => S.current.statusCancelled,
   _ => s,
 };
 
@@ -43,11 +47,11 @@ class CustomerScreen extends ConsumerWidget {
         .length;
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Client'),
+        title: Text(context.s.customer),
         actions: [
           if (s.can('customers.update') && card.hasValue)
             IconButton(
-              tooltip: 'Modifier',
+              tooltip: context.s.edit,
               icon: const Icon(Icons.edit_outlined),
               onPressed: () async {
                 final c = await showDialog<Customer>(
@@ -66,7 +70,7 @@ class CustomerScreen extends ConsumerWidget {
               color: AppColors.tint,
               child: ListTile(
                 leading: const Icon(Icons.cloud_upload_outlined, color: AppColors.violet),
-                title: Text(waiting == 1 ? pendingPaymentText : '$waiting paiements en attente d’envoi.'),
+                title: Text(waiting == 1 ? pendingPaymentText : context.s.paymentsWaiting(waiting)),
               ),
             ),
           Expanded(child: card.when(
@@ -111,7 +115,7 @@ class CustomerScreen extends ConsumerWidget {
                     ScaffoldMessenger.of(context).showSnackBar(
                       SnackBar(
                         content: Text(
-                          r == 'sent' ? 'Paiement enregistré.' : 'Pas de réseau : le paiement sera envoyé dès que possible.',
+                          r == 'sent' ? context.s.paymentRecorded : context.s.paymentQueued,
                         ),
                       ),
                     );
@@ -127,7 +131,7 @@ class CustomerScreen extends ConsumerWidget {
                         child: OutlinedButton.icon(
                           onPressed: () => sendReminder(ref, c, c.balance),
                           icon: const Icon(Icons.chat_outlined),
-                          label: const Text(remindLabel),
+                          label: Text(remindLabel),
                         ),
                       ),
                       const SizedBox(width: 8),
@@ -136,15 +140,15 @@ class CustomerScreen extends ConsumerWidget {
                       child: OutlinedButton.icon(
                         onPressed: () => callCustomer(ref, c),
                         icon: const Icon(Icons.call_outlined),
-                        label: const Text(callLabel),
+                        label: Text(callLabel),
                       ),
                     ),
                   ],
                 ),
               ],
               const SizedBox(height: 20),
-              Text('Achats', style: Theme.of(context).textTheme.titleMedium),
-              if (d.sales.isEmpty) const Text('Aucun achat.', style: TextStyle(color: AppColors.muted)),
+              Text(context.s.purchases, style: Theme.of(context).textTheme.titleMedium),
+              if (d.sales.isEmpty) Text(context.s.noPurchases, style: TextStyle(color: AppColors.muted)),
               for (final sale in d.sales)
                 ListTile(
                   contentPadding: EdgeInsets.zero,
@@ -159,13 +163,13 @@ class CustomerScreen extends ConsumerWidget {
                       : null,
                 ),
               const SizedBox(height: 12),
-              Text('Paiements', style: Theme.of(context).textTheme.titleMedium),
-              if (d.payments.isEmpty) const Text('Aucun paiement.', style: TextStyle(color: AppColors.muted)),
+              Text(context.s.payments, style: Theme.of(context).textTheme.titleMedium),
+              if (d.payments.isEmpty) Text(context.s.noPayments, style: TextStyle(color: AppColors.muted)),
               for (final p in d.payments)
                 ListTile(
                   contentPadding: EdgeInsets.zero,
                   title: Text(
-                    p.amount < 0 ? 'Remboursement ${formatFcfa(-p.amount)}' : formatFcfa(p.amount),
+                    p.amount < 0 ? context.s.refundLine(formatFcfa(-p.amount)) : formatFcfa(p.amount),
                     style: TextStyle(color: p.amount < 0 ? AppColors.coralDark : AppColors.success, fontWeight: FontWeight.w600),
                   ),
                   subtitle: Text('${formatDate(p.paidAt)} · ${methods[p.method] ?? p.method}'),

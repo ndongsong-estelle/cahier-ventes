@@ -4,8 +4,10 @@ import 'package:material_ui/material_ui.dart';
 import '../../core/auth/session.dart';
 import '../../core/theme/app_theme.dart';
 import '../account/ui/support.dart';
+import '../../l10n/strings.dart';
+import '../../l10n/s_home.dart';
 
-const expiredTitle = 'Votre abonnement a expiré';
+String get expiredTitle => S.current.subscriptionExpired;
 
 /// Bandeau d'abonnement expiré avec un bouton WhatsApp vers l'aide (03 Ajouts au MVP).
 class SubscriptionBanner extends ConsumerWidget {
@@ -22,20 +24,20 @@ class SubscriptionBanner extends ConsumerWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const Text(expiredTitle, style: TextStyle(fontWeight: FontWeight.w600, color: AppColors.coralDark, fontSize: 17)),
+            Text(expiredTitle, style: TextStyle(fontWeight: FontWeight.w600, color: AppColors.coralDark, fontSize: 17)),
             Text(
               s.salesBlocked
-                  ? 'Les nouvelles ventes sont bloquées. Vous pouvez toujours consulter et encaisser les dettes.'
-                  : 'Renouvelez-le dans les prochains jours pour continuer à vendre.',
+                  ? context.s.salesBlocked
+                  : context.s.renewSoon,
             ),
             const SizedBox(height: 8),
             OutlinedButton.icon(
               onPressed: () => contactSupport(
                 ref,
-                "Bonjour, je souhaite renouveler mon abonnement Sellam Now pour le magasin ${s.shopName ?? ''}. Mon numéro : ${s.phone ?? ''}",
+                context.s.supportRenew(s.shopName ?? '', s.phone ?? ''),
               ),
               icon: const Icon(Icons.chat_outlined),
-              label: const Text('Contacter Ladons'),
+              label: Text(context.s.contactLadons),
             ),
           ],
         ),

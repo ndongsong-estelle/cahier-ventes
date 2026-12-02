@@ -13,11 +13,14 @@ import '../../account/ui/widgets.dart';
 import '../product.dart';
 import '../products_api.dart';
 import 'product_picture.dart';
+import '../../../l10n/strings.dart';
+import '../../../l10n/s_common.dart';
+import '../../../l10n/s_products.dart';
 
-const moreDetailsLabel = "Plus de détails sur l'article";
-const stockHelp = 'Laissez vide si vous ne souhaitez pas suivre le stock';
-const setZeroLabel = 'Définir le stock à zéro';
-const adjustLabel = 'Ajuster le stock';
+String get moreDetailsLabel => S.current.moreDetails;
+String get stockHelp => S.current.stockHelp;
+String get setZeroLabel => S.current.setStockZero;
+String get adjustLabel => S.current.adjustStock;
 
 /// Créer ou modifier un article (01 §3) : formulaire court, détails repliés sans perte.
 class ProductFormScreen extends ConsumerWidget {
@@ -32,11 +35,11 @@ class ProductFormScreen extends ConsumerWidget {
     return product.when(
       data: (p) => _ProductForm(key: ValueKey(p.id), product: p),
       loading: () => Scaffold(
-        appBar: AppBar(title: const Text('Article')),
+        appBar: AppBar(title: Text(context.s.product)),
         body: const Center(child: CircularProgressIndicator()),
       ),
       error: (e, _) => Scaffold(
-        appBar: AppBar(title: const Text('Article')),
+        appBar: AppBar(title: Text(context.s.product)),
         body: Padding(
           padding: const EdgeInsets.all(24),
           child: NoNetwork(
@@ -111,11 +114,11 @@ class _ProductFormState extends ConsumerState<_ProductForm> {
     final qText = _quantity.text.trim();
     String? problem;
     if (_name.text.trim().isEmpty) {
-      problem = "Écrivez le nom de l'article.";
+      problem = context.s.nameRequired;
     } else if (price == null || price <= 0) {
-      problem = 'Le prix de vente doit être plus grand que 0.';
+      problem = context.s.priceRequired;
     } else if (qText.isNotEmpty && !RegExp(r'^\d+$').hasMatch(qText)) {
-      problem = 'La quantité est un nombre entier.';
+      problem = context.s.quantityWhole;
     }
     setState(() => _error = problem);
     if (problem != null) return;
@@ -153,7 +156,7 @@ class _ProductFormState extends ConsumerState<_ProductForm> {
           _product = saved;
           _photo = null;
         });
-        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Article enregistré.')));
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(context.s.productSaved)));
       }
     } on ApiException catch (e) {
       if (mounted) setState(() => _error = messageFor(e));
@@ -189,7 +192,7 @@ class _ProductFormState extends ConsumerState<_ProductForm> {
     final p = _product;
     final tracked = _isNew ? _quantity.text.trim().isNotEmpty : (p?.trackStock ?? false);
     return Scaffold(
-      appBar: AppBar(title: Text(_isNew ? 'Nouvel article' : 'Article')),
+      appBar: AppBar(title: Text(_isNew ? context.s.newProduct : context.s.product)),
       body: ListView(
         padding: const EdgeInsets.all(20),
         children: [
@@ -212,7 +215,7 @@ class _ProductFormState extends ConsumerState<_ProductForm> {
               child: TextButton.icon(
                 onPressed: _pickPhoto,
                 icon: const Icon(Icons.photo_camera_outlined),
-                label: Text(_photo == null && p?.photoUrl == null ? 'Ajouter une photo' : 'Changer la photo'),
+                label: Text(_photo == null && p?.photoUrl == null ? context.s.addPhoto : context.s.changePhoto),
               ),
             ),
           TextField(
@@ -220,7 +223,7 @@ class _ProductFormState extends ConsumerState<_ProductForm> {
             enabled: editable,
             textCapitalization: TextCapitalization.sentences,
             maxLength: 120,
-            decoration: const InputDecoration(labelText: "Nom de l'article *", counterText: ''),
+            decoration: InputDecoration(labelText: context.s.productName, counterText: ''),
             onChanged: (_) => setState(() {}),
           ),
           const SizedBox(height: 14),
@@ -228,37 +231,37 @@ class _ProductFormState extends ConsumerState<_ProductForm> {
             controller: _price,
             enabled: editable,
             keyboardType: TextInputType.number,
-            decoration: const InputDecoration(labelText: 'Prix de vente *', suffixText: 'FCFA'),
+            decoration: InputDecoration(labelText: context.s.sellingPrice, suffixText: 'FCFA'),
           ),
           const SizedBox(height: 14),
           if (_isNew)
             TextField(
               controller: _quantity,
               keyboardType: TextInputType.number,
-              decoration: const InputDecoration(labelText: 'Quantité en stock', helperText: stockHelp),
+              decoration: InputDecoration(labelText: context.s.stockQuantity, helperText: stockHelp),
             )
           else if (p != null)
             _StockCard(
               product: p,
               canAdjust: s.can('stock.adjust'),
               onAdjust: () => _askAndMove('adjust', adjustLabel, reason: true),
-              onAdd: () => _askAndMove('in', 'Ajouter du stock'),
-              onTrack: () => _askAndMove('track', 'Suivre le stock'),
+              onAdd: () => _askAndMove('in', context.s.addStock),
+              onTrack: () => _askAndMove('track', context.s.trackStock),
               onZero: () => _move('track', quantity: 0, reason: setZeroLabel),
-              onUntrack: () => _move('untrack', reason: 'Stock plus suivi'),
+              onUntrack: () => _move('untrack', reason: context.s.stockNoLongerTracked),
             ),
           const SizedBox(height: 8),
           TextButton.icon(
             onPressed: () => setState(() => _details = !_details),
             icon: Icon(_details ? Icons.expand_less : Icons.expand_more),
-            label: const Text(moreDetailsLabel),
+            label: Text(moreDetailsLabel),
           ),
           // Replier masque les champs sans effacer ce qui est saisi (les contrôleurs restent).
           if (_details) ...[
             TextField(
               controller: _category,
               enabled: editable,
-              decoration: const InputDecoration(labelText: 'Catégorie'),
+              decoration: InputDecoration(labelText: context.s.category),
             ),
             const SizedBox(height: 12),
             if (s.can('purchase_price')) ...[
@@ -266,21 +269,21 @@ class _ProductFormState extends ConsumerState<_ProductForm> {
                 controller: _purchase,
                 enabled: editable,
                 keyboardType: TextInputType.number,
-                decoration: const InputDecoration(labelText: "Prix d'achat", suffixText: 'FCFA'),
+                decoration: InputDecoration(labelText: context.s.costPrice, suffixText: 'FCFA'),
               ),
               const SizedBox(height: 12),
             ],
             TextField(
               controller: _sku,
               enabled: editable,
-              decoration: const InputDecoration(labelText: 'Référence'),
+              decoration: InputDecoration(labelText: context.s.sku),
             ),
             const SizedBox(height: 12),
             TextField(
               controller: _description,
               enabled: editable,
               maxLines: 3,
-              decoration: const InputDecoration(labelText: 'Description'),
+              decoration: InputDecoration(labelText: context.s.description),
             ),
             if (tracked) ...[
               const SizedBox(height: 12),
@@ -288,9 +291,9 @@ class _ProductFormState extends ConsumerState<_ProductForm> {
                 controller: _threshold,
                 enabled: editable,
                 keyboardType: TextInputType.number,
-                decoration: const InputDecoration(
-                  labelText: "Seuil d'alerte",
-                  helperText: 'Prévenez-moi quand il en reste autant',
+                decoration: InputDecoration(
+                  labelText: context.s.lowStockThreshold,
+                  helperText: context.s.lowStockHelp,
                 ),
               ),
             ],
@@ -299,14 +302,14 @@ class _ProductFormState extends ConsumerState<_ProductForm> {
           const SizedBox(height: 16),
           if (editable)
             BigButton(
-              label: _isNew ? 'Ajouter cet article' : 'Enregistrer',
+              label: _isNew ? context.s.addThisProduct : context.s.save,
               icon: Icons.check,
               busy: _busy,
               onPressed: _save,
             )
           else
-            const Text(
-              'Votre rôle permet de consulter cet article, pas de le modifier.',
+            Text(
+              context.s.readOnlyProduct,
               style: TextStyle(color: AppColors.muted),
             ),
         ],
@@ -359,13 +362,13 @@ class _StockCard extends StatelessWidget {
                 runSpacing: 4,
                 children: product.trackStock
                     ? [
-                        OutlinedButton(onPressed: onAdd, child: const Text('Ajouter du stock')),
-                        OutlinedButton(onPressed: onAdjust, child: const Text(adjustLabel)),
-                        TextButton(onPressed: onUntrack, child: const Text('Ne plus suivre le stock')),
+                        OutlinedButton(onPressed: onAdd, child: Text(context.s.addStock)),
+                        OutlinedButton(onPressed: onAdjust, child: Text(adjustLabel)),
+                        TextButton(onPressed: onUntrack, child: Text(context.s.untrackStock)),
                       ]
                     : [
-                        OutlinedButton(onPressed: onTrack, child: const Text('Suivre le stock')),
-                        OutlinedButton(onPressed: onZero, child: const Text(setZeroLabel)),
+                        OutlinedButton(onPressed: onTrack, child: Text(context.s.trackStock)),
+                        OutlinedButton(onPressed: onZero, child: Text(setZeroLabel)),
                       ],
               ),
             ],
@@ -401,11 +404,11 @@ class _StockDialogState extends State<StockDialog> {
   void _ok() {
     final q = int.tryParse(_q.text.trim());
     if (q == null || q < 0) {
-      setState(() => _error = 'Indiquez une quantité.');
+      setState(() => _error = context.s.enterQuantity);
       return;
     }
     if (widget.askReason && _reason.text.trim().isEmpty) {
-      setState(() => _error = 'Indiquez le motif.');
+      setState(() => _error = context.s.enterReason);
       return;
     }
     Navigator.pop(context, (q, widget.askReason ? _reason.text.trim() : null));
@@ -423,14 +426,14 @@ class _StockDialogState extends State<StockDialog> {
             autofocus: true,
             keyboardType: TextInputType.number,
             decoration: InputDecoration(
-              labelText: widget.askReason ? 'Nouvelle quantité' : 'Quantité',
+              labelText: widget.askReason ? context.s.newQuantity : context.s.quantity,
             ),
           ),
           if (widget.askReason) ...[
             const SizedBox(height: 12),
             TextField(
               controller: _reason,
-              decoration: const InputDecoration(labelText: 'Motif'),
+              decoration: InputDecoration(labelText: context.s.reason),
             ),
           ],
           if (_error != null) Notice(_error!),
@@ -438,8 +441,8 @@ class _StockDialogState extends State<StockDialog> {
       ),
     ),
     actions: [
-      TextButton(onPressed: () => Navigator.pop(context), child: const Text('Fermer')),
-      FilledButton(onPressed: _ok, child: const Text('Enregistrer')),
+      TextButton(onPressed: () => Navigator.pop(context), child: Text(context.s.close)),
+      FilledButton(onPressed: _ok, child: Text(context.s.save)),
     ],
   );
 }

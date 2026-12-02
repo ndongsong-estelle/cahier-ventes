@@ -10,7 +10,7 @@ import 'auth/token_store.dart';
 import 'config/app_config.dart';
 import 'db/database.dart';
 import 'db/settings_store.dart';
-import 'l10n/locale_controller.dart';
+import '../l10n/locale_controller.dart';
 import 'photos/photo_service.dart';
 import 'telemetry/error_reporter.dart';
 import 'ui/contact.dart';

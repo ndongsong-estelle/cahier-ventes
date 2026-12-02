@@ -9,6 +9,10 @@ import '../../../core/theme/app_theme.dart';
 import '../../account/account_flow.dart' show messageFor, normalizePhone;
 import '../../account/ui/widgets.dart';
 import '../store_api.dart';
+import '../../../l10n/strings.dart';
+import '../../../l10n/s_account.dart';
+import '../../../l10n/s_common.dart';
+import '../../../l10n/s_store.dart';
 
 /// Mon magasin : nom, téléphone, adresse, ville, logo (modifiable par le propriétaire).
 class StoreScreen extends ConsumerWidget {
@@ -18,7 +22,7 @@ class StoreScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final store = ref.watch(currentStoreProvider);
     return Scaffold(
-      appBar: AppBar(title: const Text('Mon magasin')),
+      appBar: AppBar(title: Text(context.s.myShop)),
       body: store.when(
         data: (s) => _StoreForm(store: s),
         loading: () => const Center(child: CircularProgressIndicator()),
@@ -67,11 +71,11 @@ class _StoreFormState extends ConsumerState<_StoreForm> {
         ? null
         : normalizePhone(_phone.text);
     if (_name.text.trim().length < 2) {
-      setState(() => _error = 'Écrivez le nom du magasin.');
+      setState(() => _error = context.s.shopNameRequired);
       return;
     }
     if (_phone.text.trim().isNotEmpty && phone == null) {
-      setState(() => _error = 'Ce numéro ne semble pas correct.');
+      setState(() => _error = context.s.invalidPhone);
       return;
     }
     setState(() {
@@ -91,7 +95,7 @@ class _StoreFormState extends ConsumerState<_StoreForm> {
       if (!mounted) return;
       ScaffoldMessenger.of(
         context,
-      ).showSnackBar(const SnackBar(content: Text('Magasin enregistré.')));
+      ).showSnackBar(SnackBar(content: Text(context.s.shopSaved)));
     } on ApiException catch (e) {
       if (mounted) setState(() => _error = messageFor(e));
     } finally {
@@ -131,7 +135,7 @@ class _StoreFormState extends ConsumerState<_StoreForm> {
                 TextButton.icon(
                   onPressed: _logoBusy ? null : _logo,
                   icon: const Icon(Icons.photo_camera_outlined),
-                  label: Text(_logoUrl == null ? 'Ajouter un logo' : 'Changer le logo'),
+                  label: Text(_logoUrl == null ? context.s.addLogo : context.s.changeLogo),
                 ),
             ],
           ),
@@ -142,21 +146,21 @@ class _StoreFormState extends ConsumerState<_StoreForm> {
           enabled: canEdit,
           maxLength: 80,
           textCapitalization: TextCapitalization.words,
-          decoration: deco('Nom du magasin'),
+          decoration: deco(context.s.shopName),
         ),
         const SizedBox(height: 8),
         TextField(
           controller: _phone,
           enabled: canEdit,
           keyboardType: TextInputType.phone,
-          decoration: deco('Téléphone', prefix: '+237 '),
+          decoration: deco(context.s.phone, prefix: '+237 '),
         ),
         const SizedBox(height: 16),
         TextField(
           controller: _address,
           enabled: canEdit,
           maxLength: 160,
-          decoration: deco('Adresse'),
+          decoration: deco(context.s.address),
         ),
         const SizedBox(height: 8),
         TextField(
@@ -164,15 +168,15 @@ class _StoreFormState extends ConsumerState<_StoreForm> {
           enabled: canEdit,
           maxLength: 60,
           textCapitalization: TextCapitalization.words,
-          decoration: deco('Ville'),
+          decoration: deco(context.s.town),
         ),
         if (_error != null) Notice(_error!),
         const SizedBox(height: 12),
         if (canEdit)
-          BigButton(label: 'Enregistrer', busy: _busy, onPressed: _save)
+          BigButton(label: context.s.save, busy: _busy, onPressed: _save)
         else
-          const Text(
-            'Seul le propriétaire peut modifier le magasin.',
+          Text(
+            context.s.ownerOnlyShop,
             style: TextStyle(color: AppColors.muted),
           ),
       ],

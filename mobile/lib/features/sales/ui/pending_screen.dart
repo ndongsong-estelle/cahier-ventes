@@ -9,10 +9,13 @@ import '../../products/product.dart';
 import '../cart.dart';
 import '../sale_queue.dart';
 import 'checkout_screen.dart' show refusalText;
+import '../../../l10n/strings.dart';
+import '../../../l10n/s_sales.dart';
+import '../../../l10n/s_products.dart';
 
-const retryLabel = 'Renvoyer maintenant';
-const fixLabel = 'Corriger la vente';
-const dropLabel = 'Abandonner';
+String get retryLabel => S.current.sendNow;
+String get fixLabel => S.current.fixSale;
+String get dropLabel => S.current.discard;
 
 /// File "En attente d'envoi" : ce qui attend le réseau, et ce que le serveur a refusé (avec la raison).
 class PendingOpsScreen extends ConsumerWidget {
@@ -26,7 +29,7 @@ class PendingOpsScreen extends ConsumerWidget {
       final qty = (m['quantity'] as num).toInt();
       final p = Product(
         id: m['product_id'] as String,
-        name: (m['name'] as String?) ?? 'Article',
+        name: (m['name'] as String?) ?? S.current.product,
         sellingPrice: (m['unit_price'] as num?)?.toInt() ?? 0,
       );
       for (var i = 0; i < qty; i++) {
@@ -42,10 +45,10 @@ class PendingOpsScreen extends ConsumerWidget {
     final ops = ref.watch(saleQueueProvider);
     final queue = ref.read(saleQueueProvider.notifier);
     return Scaffold(
-      appBar: AppBar(title: const Text('En attente d’envoi')),
+      appBar: AppBar(title: Text(context.s.waitingToSend)),
       body: ops.isEmpty
-          ? const Center(
-              child: Text('Tout est envoyé.', style: TextStyle(fontSize: 17, color: AppColors.muted)),
+          ? Center(
+              child: Text(context.s.allSent, style: TextStyle(fontSize: 17, color: AppColors.muted)),
             )
           : ListView(
               padding: const EdgeInsets.all(16),
@@ -69,7 +72,7 @@ class PendingOpsScreen extends ConsumerWidget {
                             ],
                           ),
                           Text(
-                            op.refused ? 'Refusée' : 'En attente · ${formatTime(op.createdAt)}',
+                            context.s.opStatus(op.refused, formatTime(op.createdAt)),
                             style: TextStyle(color: op.refused ? AppColors.coralDark : AppColors.muted),
                           ),
                           if (op.refused)
@@ -79,8 +82,8 @@ class PendingOpsScreen extends ConsumerWidget {
                               spacing: 8,
                               children: [
                                 if (op.kind == 'sale')
-                                  FilledButton(onPressed: () => _fix(context, ref, op), child: const Text(fixLabel)),
-                                TextButton(onPressed: () => queue.remove(op.id), child: const Text(dropLabel)),
+                                  FilledButton(onPressed: () => _fix(context, ref, op), child: Text(fixLabel)),
+                                TextButton(onPressed: () => queue.remove(op.id), child: Text(dropLabel)),
                               ],
                             ),
                         ],
@@ -91,7 +94,7 @@ class PendingOpsScreen extends ConsumerWidget {
                 OutlinedButton.icon(
                   onPressed: queue.flush,
                   icon: const Icon(Icons.cloud_upload_outlined),
-                  label: const Text(retryLabel),
+                  label: Text(retryLabel),
                 ),
               ],
             ),

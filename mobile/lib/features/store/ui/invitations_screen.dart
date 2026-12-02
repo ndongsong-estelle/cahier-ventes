@@ -9,6 +9,8 @@ import '../../../core/theme/app_theme.dart';
 import '../../account/account_flow.dart' show messageFor;
 import '../../account/ui/widgets.dart';
 import '../store_api.dart';
+import '../../../l10n/strings.dart';
+import '../../../l10n/s_store.dart';
 
 /// Invitations reçues : accepter ou refuser.
 class InvitationsScreen extends ConsumerWidget {
@@ -27,7 +29,7 @@ class InvitationsScreen extends ConsumerWidget {
         await ref.read(sessionProvider.notifier).applyMe(me);
         if (!context.mounted) return;
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Bienvenue chez ${i.storeName} !')),
+          SnackBar(content: Text(context.s.welcomeTo(i.storeName))),
         );
         context.go(Routes.today);
       } else {
@@ -48,7 +50,7 @@ class InvitationsScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final list = ref.watch(myInvitationsProvider);
     return Scaffold(
-      appBar: AppBar(title: const Text('Invitations')),
+      appBar: AppBar(title: Text(context.s.invitations)),
       body: list.when(
         loading: () => const Center(child: CircularProgressIndicator()),
         error: (e, _) => Padding(
@@ -59,9 +61,9 @@ class InvitationsScreen extends ConsumerWidget {
           ),
         ),
         data: (items) => items.isEmpty
-            ? const Center(
+            ? Center(
                 child: Text(
-                  'Aucune invitation pour le moment.',
+                  context.s.noInvitations,
                   style: TextStyle(color: AppColors.muted),
                 ),
               )
@@ -76,7 +78,7 @@ class InvitationsScreen extends ConsumerWidget {
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
                             Text(
-                              '${i.storeName} vous invite comme ${roleLabel(i.role).toLowerCase()}.',
+                              context.s.invitesYouAs(i.storeName, roleLabel(i.role).toLowerCase()),
                               style: const TextStyle(fontSize: 17),
                             ),
                             const SizedBox(height: 12),
@@ -85,14 +87,14 @@ class InvitationsScreen extends ConsumerWidget {
                                 Expanded(
                                   child: OutlinedButton(
                                     onPressed: () => _answer(context, ref, i, accept: false),
-                                    child: const Text('Refuser'),
+                                    child: Text(context.s.decline),
                                   ),
                                 ),
                                 const SizedBox(width: 12),
                                 Expanded(
                                   child: FilledButton(
                                     onPressed: () => _answer(context, ref, i, accept: true),
-                                    child: const Text('Accepter'),
+                                    child: Text(context.s.accept),
                                   ),
                                 ),
                               ],

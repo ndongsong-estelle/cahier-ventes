@@ -4,6 +4,8 @@ import 'package:material_ui/material_ui.dart';
 
 import 'core/auth/session.dart';
 import 'core/providers.dart';
+import 'l10n/locale_controller.dart';
+import 'l10n/strings.dart';
 import 'core/router/router.dart';
 import 'core/theme/app_theme.dart';
 import 'features/sales/sale_queue.dart';
@@ -64,14 +66,23 @@ class _SellamAppState extends ConsumerState<SellamApp> {
         ref.read(saleQueueProvider.notifier).flush();
       }
     });
+    final locale = ref.watch(localeProvider);
     return MaterialApp.router(
       title: 'Sellam Now',
       debugShowCheckedModeBanner: false,
       theme: buildAppTheme(),
       routerConfig: _router,
-      locale: const Locale('fr'),
-      supportedLocales: const [Locale('fr')],
-      localizationsDelegates: GlobalMaterialLocalizations.delegates,
+      // Changement de langue : tout l'écran est reconstruit (y compris les textes lus hors widget).
+      builder: (context, child) => KeyedSubtree(
+        key: ValueKey(locale.languageCode),
+        child: child ?? const SizedBox.shrink(),
+      ),
+      locale: locale,
+      supportedLocales: supportedAppLocales,
+      localizationsDelegates: const [
+        SDelegate(),
+        ...GlobalMaterialLocalizations.delegates,
+      ],
     );
   }
 }

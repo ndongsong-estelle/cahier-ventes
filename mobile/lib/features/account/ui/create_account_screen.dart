@@ -10,6 +10,8 @@ import '../../../core/providers.dart';
 import '../../../core/theme/app_theme.dart';
 import '../account_flow.dart';
 import 'widgets.dart';
+import '../../../l10n/strings.dart';
+import '../../../l10n/s_account.dart';
 
 /// C2. Créer mon compte (un seul écran).
 class CreateAccountScreen extends ConsumerStatefulWidget {
@@ -38,9 +40,9 @@ class _CreateAccountScreenState extends ConsumerState<CreateAccountScreen> {
     final pin = _pin.text;
     return switch (true) {
       _ when !RegExp(r'^\d{4}$').hasMatch(pin) =>
-        'Le code secret a 4 chiffres.',
-      _ when isWeakPin(pin) => 'Choisissez un code plus difficile à deviner.',
-      _ when pin != _pin2.text => 'Les deux codes ne sont pas pareils.',
+        context.s.pinFourDigits,
+      _ when isWeakPin(pin) => context.s.weakPin,
+      _ when pin != _pin2.text => context.s.pinsDiffer,
       _ => null,
     };
   }
@@ -79,26 +81,25 @@ class _CreateAccountScreenState extends ConsumerState<CreateAccountScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('Créer mon compte')),
+      appBar: AppBar(title: Text(context.s.createAccount)),
       body: ListView(
         padding: const EdgeInsets.all(24),
         children: [
           Text(
-            'Le code secret protège votre magasin : sans lui, personne ne peut l’ouvrir avec votre numéro.',
+            context.s.pinProtects,
             style: Theme.of(context).textTheme.bodyMedium,
           ),
           const SizedBox(height: 20),
           PinField(
-            label: 'Choisissez un code secret de 4 chiffres',
+            label: context.s.choosePin,
             controller: _pin,
           ),
           const SizedBox(height: 16),
-          PinField(label: 'Tapez-le encore une fois', controller: _pin2),
+          PinField(label: context.s.typeAgain, controller: _pin2),
           if (_error != null) Notice(_error!),
           const SizedBox(height: 16),
-          const Text(
-            'Vos articles, ventes et clients sont gardés en sécurité : vous ne perdez rien '
-            'si vous changez de téléphone.',
+          Text(
+            context.s.dataSafe,
             style: TextStyle(
               fontSize: AppSizes.bodyText,
               color: AppColors.muted,
@@ -108,10 +109,10 @@ class _CreateAccountScreenState extends ConsumerState<CreateAccountScreen> {
             alignment: Alignment.centerLeft,
             child: TextButton(
               onPressed: () => launchUrl(
-                Uri.parse('${AppConfig.siteUrl}/confidentialite'),
+                Uri.parse('${AppConfig.siteUrl}${context.s.privacyPath}'),
                 mode: LaunchMode.externalApplication,
               ),
-              child: const Text('En savoir plus'),
+              child: Text(context.s.learnMore),
             ),
           ),
           const SizedBox(height: 8),
@@ -119,7 +120,7 @@ class _CreateAccountScreenState extends ConsumerState<CreateAccountScreen> {
             NoNetwork(message: noNetworkMessage, onRetry: _create)
           else
             BigButton(
-              label: 'Créer mon compte',
+              label: context.s.createAccount,
               icon: Icons.check,
               busy: _busy,
               onPressed: _create,

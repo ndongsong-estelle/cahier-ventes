@@ -13,10 +13,15 @@ import '../account/account_flow.dart' show messageFor;
 import '../account/ui/support.dart';
 import '../account/ui/widgets.dart';
 import '../store/store_api.dart';
+import '../../l10n/strings.dart';
+import '../../l10n/s_account.dart';
+import '../../l10n/s_common.dart';
+import '../../l10n/s_more.dart';
+import '../../l10n/s_store.dart';
 
-const helpLabel = "Aide sur WhatsApp";
-const changePinLabel = 'Changer mon code secret';
-const deleteAccountLabel = 'Supprimer mon compte';
+String get helpLabel => S.current.helpWhatsapp;
+String get changePinLabel => S.current.changePin;
+String get deleteAccountLabel => S.current.deleteAccount;
 
 /// Onglet Plus : magasin, collaborateurs, invitations, compte (menus selon le rôle).
 class MoreScreen extends ConsumerWidget {
@@ -26,18 +31,18 @@ class MoreScreen extends ConsumerWidget {
     final ok = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
-        title: const Text('Se déconnecter ?'),
-        content: const Text(
-          'Rien n’est perdu : vous pourrez revenir avec votre numéro.',
+        title: Text(context.s.logoutQuestion),
+        content: Text(
+          context.s.logoutExplain,
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(context, false),
-            child: const Text('Rester'),
+            child: Text(context.s.stay),
           ),
           FilledButton(
             onPressed: () => Navigator.pop(context, true),
-            child: const Text('Se déconnecter'),
+            child: Text(context.s.logout),
           ),
         ],
       ),
@@ -61,7 +66,7 @@ class MoreScreen extends ConsumerWidget {
       final me = await ref.read(authApiProvider).changePin(pins.$1, pins.$2);
       await ref.read(sessionProvider.notifier).applyMe(me);
       if (context.mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Code secret changé.')));
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(context.s.pinChanged)));
       }
     } on ApiException catch (e) {
       if (context.mounted) {
@@ -83,7 +88,7 @@ class MoreScreen extends ConsumerWidget {
     } on ApiException catch (e) {
       if (context.mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(e.isNetwork ? 'Il faut internet pour supprimer votre compte.' : messageFor(e))),
+          SnackBar(content: Text(e.isNetwork ? context.s.deleteNeedsNetwork : messageFor(e))),
         );
       }
     }
@@ -109,12 +114,12 @@ class MoreScreen extends ConsumerWidget {
       ),
     );
     return Scaffold(
-      appBar: AppBar(title: const Text('Plus')),
+      appBar: AppBar(title: Text(context.s.tabMore)),
       body: ListView(
         padding: const EdgeInsets.all(16),
         children: [
           Text(
-            s.shopName ?? 'Mon magasin',
+            s.shopName ?? context.s.myShop,
             style: titleStyle(size: 22),
           ),
           if (s.role != null)
@@ -126,28 +131,26 @@ class MoreScreen extends ConsumerWidget {
           if (s.pendingInvitations > 0)
             tile(
               Icons.mail_outline,
-              'Invitations',
+              context.s.invitations,
               () => context.push(Routes.invitations),
-              subtitle: s.pendingInvitations == 1
-                  ? 'Une invitation vous attend'
-                  : '${s.pendingInvitations} invitations vous attendent',
+              subtitle: context.s.invitationsWaiting(s.pendingInvitations),
               color: AppColors.tint,
             ),
           tile(
             Icons.storefront_outlined,
-            'Mon magasin',
+            context.s.myShop,
             () => context.push(Routes.store),
           ),
           if (s.can('members.manage'))
             tile(
               Icons.group_outlined,
-              'Collaborateurs',
+              context.s.team,
               () => context.push(Routes.members),
             ),
           if (s.can('export'))
             tile(
               Icons.download_outlined,
-              'Exporter',
+              context.s.export,
               () => context.push(Routes.exports),
             ),
           tile(
@@ -155,38 +158,38 @@ class MoreScreen extends ConsumerWidget {
             helpLabel,
             () => contactSupport(
               ref,
-              "Bonjour, j'ai besoin d'aide avec Sellam Now. Mon numéro : ${s.phone ?? ''}",
+              context.s.supportHelp(s.phone ?? ''),
             ),
           ),
           if (s.hasPin)
             tile(Icons.pin_outlined, changePinLabel, () => _changePin(context, ref)),
           tile(
             Icons.privacy_tip_outlined,
-            'Confidentialité',
-            () => ref.read(urlOpenerProvider)(Uri.parse('${AppConfig.siteUrl}/confidentialite')),
+            context.s.privacy,
+            () => ref.read(urlOpenerProvider)(Uri.parse('${AppConfig.siteUrl}${context.s.privacyPath}')),
           ),
           const SizedBox(height: 16),
           TextButton.icon(
             onPressed: () => _logout(context, ref),
             icon: const Icon(Icons.logout),
-            label: const Text('Se déconnecter'),
+            label: Text(context.s.logout),
           ),
           TextButton.icon(
             style: TextButton.styleFrom(foregroundColor: AppColors.coralDark),
             onPressed: () => _deleteAccount(context, ref),
             icon: const Icon(Icons.delete_forever_outlined),
-            label: const Text(deleteAccountLabel),
+            label: Text(deleteAccountLabel),
           ),
           const SizedBox(height: 24),
-          const Center(
+          Center(
             child: Text(
-              'Sellam Now, par Ladons',
+              context.s.appByLadons,
               style: TextStyle(color: AppColors.muted),
             ),
           ),
-          const Center(
+          Center(
             child: Text(
-              'Version ${AppConfig.appVersion}',
+              context.s.version(AppConfig.appVersion),
               style: TextStyle(color: AppColors.muted, fontSize: 13),
             ),
           ),
@@ -220,9 +223,9 @@ class _PinDialogState extends State<_PinDialog> {
 
   void _ok() {
     final problem = switch (true) {
-      _ when !RegExp(r'^\d{4}$').hasMatch(_next.text) => 'Le code secret a 4 chiffres.',
-      _ when isWeakPin(_next.text) => 'Choisissez un code plus difficile à deviner.',
-      _ when _next.text != _again.text => 'Les deux codes ne sont pas pareils.',
+      _ when !RegExp(r'^\d{4}$').hasMatch(_next.text) => context.s.pinFourDigits,
+      _ when isWeakPin(_next.text) => context.s.weakPin,
+      _ when _next.text != _again.text => context.s.pinsDiffer,
       _ => null,
     };
     if (problem != null) {
@@ -234,21 +237,21 @@ class _PinDialogState extends State<_PinDialog> {
 
   @override
   Widget build(BuildContext context) => AlertDialog(
-    title: const Text(changePinLabel),
+    title: Text(changePinLabel),
     content: SingleChildScrollView(
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          PinField(label: 'Code actuel', controller: _current),
-          PinField(label: 'Nouveau code', controller: _next),
-          PinField(label: 'Encore une fois', controller: _again),
+          PinField(label: context.s.currentPin, controller: _current),
+          PinField(label: context.s.newPin, controller: _next),
+          PinField(label: context.s.onceAgain, controller: _again),
           if (_error != null) Notice(_error!),
         ],
       ),
     ),
     actions: [
-      TextButton(onPressed: () => Navigator.pop(context), child: const Text('Fermer')),
-      FilledButton(onPressed: _ok, child: const Text('Changer')),
+      TextButton(onPressed: () => Navigator.pop(context), child: Text(context.s.close)),
+      FilledButton(onPressed: _ok, child: Text(context.s.change)),
     ],
   );
 }
@@ -273,22 +276,22 @@ class _DeleteDialogState extends State<_DeleteDialog> {
 
   @override
   Widget build(BuildContext context) => AlertDialog(
-    title: const Text('Supprimer votre compte ?'),
+    title: Text(context.s.deleteAccountQuestion),
     content: Column(
       mainAxisSize: MainAxisSize.min,
       children: [
-        const Text(
-          'Votre compte est effacé. Si vous êtes seul dans votre magasin, le magasin et ses ventes sont effacés aussi.',
+        Text(
+          context.s.deleteAccountExplain,
         ),
-        if (widget.askPin) PinField(label: 'Votre code secret', controller: _pin),
+        if (widget.askPin) PinField(label: context.s.yourPin, controller: _pin),
       ],
     ),
     actions: [
-      TextButton(onPressed: () => Navigator.pop(context), child: const Text('Garder mon compte')),
+      TextButton(onPressed: () => Navigator.pop(context), child: Text(context.s.keepAccount)),
       FilledButton(
         style: FilledButton.styleFrom(backgroundColor: AppColors.coralDark),
         onPressed: () => Navigator.pop(context, widget.askPin ? _pin.text : ''),
-        child: const Text('Supprimer'),
+        child: Text(context.s.delete),
       ),
     ],
   );

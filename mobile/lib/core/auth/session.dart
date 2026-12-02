@@ -8,6 +8,8 @@ import '../db/settings_store.dart';
 import '../providers.dart';
 import 'auth_api.dart';
 import 'token_store.dart';
+import '../../l10n/strings.dart';
+import '../../l10n/s_account.dart';
 
 enum SessionStatus { loading, loggedOut, loggedIn }
 
@@ -81,7 +83,7 @@ class SessionState {
   );
 }
 
-const otherPhoneNotice = 'Votre compte est ouvert sur un autre téléphone.';
+String get otherPhoneNotice => S.current.otherPhone;
 
 
 class SessionController extends Notifier<SessionState> {
@@ -218,7 +220,7 @@ class SessionController extends Notifier<SessionState> {
   Future<void> expired() async {
     if (state.status == SessionStatus.loggedOut) return;
     await _tokens.write(SecureKey.token, null);
-    state = const SessionState(
+    state = SessionState(
       SessionStatus.loggedOut,
       notice: otherPhoneNotice,
     );

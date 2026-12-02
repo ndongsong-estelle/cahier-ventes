@@ -6,8 +6,12 @@ import '../../../core/theme/app_theme.dart';
 import '../../account/account_flow.dart' show messageFor, normalizePhone;
 import '../../account/ui/widgets.dart';
 import '../store_api.dart';
+import '../../../l10n/strings.dart';
+import '../../../l10n/s_account.dart';
+import '../../../l10n/s_common.dart';
+import '../../../l10n/s_store.dart';
 
-const inviteButton = 'Inviter un collaborateur';
+String get inviteButton => S.current.inviteMember;
 
 /// Collaborateurs du magasin (propriétaire) : inviter, changer le rôle, retirer.
 class MembersScreen extends ConsumerWidget {
@@ -51,8 +55,8 @@ class MembersScreen extends ConsumerWidget {
               ),
             ListTile(
               leading: const Icon(Icons.person_remove_outlined, color: AppColors.coralDark),
-              title: const Text(
-                'Retirer du magasin',
+              title: Text(
+                context.s.removeFromShop,
                 style: TextStyle(color: AppColors.coralDark),
               ),
               onTap: () => Navigator.pop(context, 'remove'),
@@ -74,7 +78,7 @@ class MembersScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final team = ref.watch(teamProvider);
     return Scaffold(
-      appBar: AppBar(title: const Text('Collaborateurs')),
+      appBar: AppBar(title: Text(context.s.team)),
       body: team.when(
         loading: () => const Center(child: CircularProgressIndicator()),
         error: (e, _) => Padding(
@@ -101,21 +105,21 @@ class MembersScreen extends ConsumerWidget {
               ),
             if (t.invitations.isNotEmpty) ...[
               const SizedBox(height: 12),
-              Text('Invitations envoyées', style: Theme.of(context).textTheme.titleMedium),
+              Text(context.s.sentInvitations, style: Theme.of(context).textTheme.titleMedium),
               for (final i in t.invitations)
                 Card(
                   color: AppColors.tint,
                   child: ListTile(
                     leading: const Icon(Icons.schedule_send_outlined),
                     title: Text(i.phone),
-                    subtitle: Text('${roleLabel(i.role)} · en attente'),
+                    subtitle: Text(context.s.rolePending(roleLabel(i.role))),
                     trailing: TextButton(
                       onPressed: () => _run(
                         context,
                         ref,
                         () => ref.read(storeApiProvider).cancelInvitation(i.id),
                       ),
-                      child: const Text('Annuler'),
+                      child: Text(context.s.cancel),
                     ),
                   ),
                 ),
@@ -123,7 +127,7 @@ class MembersScreen extends ConsumerWidget {
             const SizedBox(height: 20),
             if (t.full)
               Text(
-                'Votre abonnement permet ${t.maxMembers} personnes au plus.',
+                context.s.maxMembers(t.maxMembers),
                 style: const TextStyle(color: AppColors.muted),
               )
             else
@@ -168,7 +172,7 @@ class _InviteDialogState extends ConsumerState<InviteDialog> {
   Future<void> _invite() async {
     final phone = normalizePhone(_phone.text);
     if (phone == null) {
-      setState(() => _error = 'Ce numéro ne semble pas correct.');
+      setState(() => _error = context.s.invalidPhone);
       return;
     }
     setState(() {
@@ -187,7 +191,7 @@ class _InviteDialogState extends ConsumerState<InviteDialog> {
 
   @override
   Widget build(BuildContext context) => AlertDialog(
-    title: const Text('Inviter'),
+    title: Text(context.s.invite),
     content: SingleChildScrollView(
       child: Column(
         mainAxisSize: MainAxisSize.min,
@@ -196,8 +200,8 @@ class _InviteDialogState extends ConsumerState<InviteDialog> {
           TextField(
             controller: _phone,
             keyboardType: TextInputType.phone,
-            decoration: const InputDecoration(
-              labelText: 'Numéro',
+            decoration: InputDecoration(
+              labelText: context.s.number,
               prefixText: '+237 ',
             ),
           ),
@@ -220,11 +224,11 @@ class _InviteDialogState extends ConsumerState<InviteDialog> {
     actions: [
       TextButton(
         onPressed: () => Navigator.pop(context, false),
-        child: const Text('Fermer'),
+        child: Text(context.s.close),
       ),
       FilledButton(
         onPressed: _busy ? null : _invite,
-        child: const Text('Inviter'),
+        child: Text(context.s.invite),
       ),
     ],
   );

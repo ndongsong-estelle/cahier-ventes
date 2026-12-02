@@ -7,6 +7,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../core/api/api_client.dart';
 import '../../core/db/settings_store.dart';
 import '../../core/providers.dart';
+import '../../l10n/strings.dart';
+import '../../l10n/s_sales.dart';
 
 /// Opération à envoyer : création d'article, photo, vente ou paiement (03 Réseau).
 class PendingOp {
@@ -65,7 +67,7 @@ class PendingOp {
     file: file,
     label: label,
     status: 'refused',
-    error: e.message ?? 'Refusée.',
+    error: e.message ?? S.current.refused,
     errorCode: e.code,
     errorData: e.data,
     createdAt: createdAt,

@@ -1,3 +1,5 @@
+import '../../l10n/strings.dart';
+import '../../l10n/s_products.dart';
 /// Article Sellam (lu depuis l'API). Trois états de stock : non suivi, suivi, rupture (01 §3).
 class Product {
   const Product({
@@ -74,8 +76,8 @@ class Product {
 
 /// Ligne sous le nom : "Stock : 50", "Stock non suivi", "Rupture", "Stock faible : 2".
 String stockText(Product p) => switch (p.stockState) {
-  'untracked' => 'Stock non suivi',
-  'out' => 'Rupture',
-  'low' => 'Stock faible : ${p.stockQuantity}',
-  _ => 'Stock : ${p.stockQuantity}',
+  'untracked' => S.current.stockUntracked,
+  'out' => S.current.outOfStock,
+  'low' => S.current.lowStock(p.stockQuantity),
+  _ => S.current.stockQty(p.stockQuantity),
 };

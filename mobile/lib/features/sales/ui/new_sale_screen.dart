@@ -15,9 +15,13 @@ import '../cart.dart';
 import '../sale_queue.dart';
 import '../../home/subscription_banner.dart';
 import 'quick_product_sheet.dart';
+import '../../../l10n/strings.dart';
+import '../../../l10n/s_common.dart';
+import '../../../l10n/s_products.dart';
+import '../../../l10n/s_sales.dart';
 
-const createProductLabel = '+ Créer un nouvel article';
-const checkoutLabel = 'Encaisser';
+String get createProductLabel => S.current.createNewProduct;
+String get checkoutLabel => S.current.checkout;
 
 /// Résultats de recherche pour la vente (matches d'abord : anti-doublon).
 final saleSearchProvider = NotifierProvider<ValueController<String>, String>(
@@ -67,11 +71,11 @@ class _NewSaleScreenState extends ConsumerState<NewSaleScreen> {
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
         content: Text(
-          p.isOut ? '« ${p.name} » est en rupture.' : 'Il ne reste que ${p.stockQuantity} « ${p.name} ».',
+          context.s.notEnough(p.isOut, p.name, p.stockQuantity),
         ),
         action: canFix
             ? SnackBarAction(
-                label: 'Corriger le stock',
+                label: context.s.fixStock,
                 onPressed: () => context.push(Routes.product(p.id)),
               )
             : null,
@@ -108,7 +112,7 @@ class _NewSaleScreenState extends ConsumerState<NewSaleScreen> {
     final waiting = pending.where((o) => o.kind == 'sale' && !o.refused).length;
     final refused = pending.where((o) => o.refused).length;
     return Scaffold(
-      appBar: AppBar(title: const Text('Nouvelle vente')),
+      appBar: AppBar(title: Text(context.s.newSale)),
       body: Column(
         children: [
           if (waiting + refused > 0)
@@ -134,9 +138,9 @@ class _NewSaleScreenState extends ConsumerState<NewSaleScreen> {
             child: TextField(
               key: const Key('sale-search'),
               controller: _search,
-              decoration: const InputDecoration(
+              decoration: InputDecoration(
                 prefixIcon: Icon(Icons.search),
-                hintText: 'Rechercher un article…',
+                hintText: context.s.searchProduct,
               ),
               onChanged: _setQuery,
             ),
@@ -153,8 +157,8 @@ class _NewSaleScreenState extends ConsumerState<NewSaleScreen> {
 
 String pendingBanner(int waiting, int refused) {
   final parts = <String>[
-    if (waiting > 0) waiting == 1 ? '1 vente en attente d’envoi' : '$waiting ventes en attente d’envoi',
-    if (refused > 0) refused == 1 ? '1 opération refusée' : '$refused opérations refusées',
+    if (waiting > 0) S.current.pendingSales(waiting),
+    if (refused > 0) S.current.refusedOps(refused),
   ];
   return parts.join(' · ');
 }
@@ -169,7 +173,7 @@ class _Results extends ConsumerWidget {
     final results = ref.watch(saleResultsProvider);
     final create = ListTile(
       leading: const Icon(Icons.add_circle_outline, color: AppColors.violet),
-      title: const Text(createProductLabel, style: TextStyle(color: AppColors.violet, fontWeight: FontWeight.w600)),
+      title: Text(createProductLabel, style: TextStyle(color: AppColors.violet, fontWeight: FontWeight.w600)),
       onTap: onCreate,
     );
     return results.when(
@@ -180,9 +184,9 @@ class _Results extends ConsumerWidget {
         children: [
           for (final p in items) _ProductRow(product: p, onAdd: () => onAdd(p)),
           if (items.isEmpty)
-            const Padding(
+            Padding(
               padding: EdgeInsets.all(16),
-              child: Text('Aucun article ne correspond.', style: TextStyle(color: AppColors.muted)),
+              child: Text(context.s.noProductMatch, style: TextStyle(color: AppColors.muted)),
             ),
           create,
         ],
@@ -208,7 +212,7 @@ class _ProductRow extends StatelessWidget {
       style: TextStyle(color: product.isOut ? AppColors.coralDark : AppColors.muted),
     ),
     trailing: IconButton(
-      tooltip: 'Ajouter',
+      tooltip: context.s.add,
       icon: const Icon(Icons.add_circle, color: AppColors.violet, size: 32),
       onPressed: onAdd,
     ),
@@ -228,10 +232,10 @@ class _CartList extends ConsumerWidget {
       padding: const EdgeInsets.symmetric(horizontal: 8),
       children: [
         if (cart.isEmpty)
-          const Padding(
+          Padding(
             padding: EdgeInsets.all(24),
             child: Text(
-              'Cherchez un article pour l’ajouter à la vente.',
+              context.s.searchToAdd,
               textAlign: TextAlign.center,
               style: TextStyle(fontSize: 17, color: AppColors.muted),
             ),
@@ -244,19 +248,19 @@ class _CartList extends ConsumerWidget {
             ),
             title: Text(l.product.name),
             subtitle: Text(
-              '${formatFcfa(l.product.sellingPrice)}${l.product.trackStock ? ' · Stock : ${l.product.stockQuantity}' : ''}',
+              '${formatFcfa(l.product.sellingPrice)}${l.product.trackStock ? ' · ${context.s.stockQty(l.product.stockQuantity)}' : ''}',
             ),
             trailing: Row(
               mainAxisSize: MainAxisSize.min,
               children: [
                 IconButton(
-                  tooltip: 'Moins',
+                  tooltip: context.s.less,
                   icon: const Icon(Icons.remove_circle_outline),
                   onPressed: () => ref.read(cartProvider.notifier).decrement(l.product.id),
                 ),
                 Text('${l.quantity}', key: Key('qty-${l.product.id}'), style: const TextStyle(fontSize: 18)),
                 IconButton(
-                  tooltip: 'Plus',
+                  tooltip: context.s.more,
                   icon: const Icon(Icons.add_circle_outline),
                   onPressed: () => onAdd(l.product),
                 ),
@@ -268,7 +272,7 @@ class _CartList extends ConsumerWidget {
           child: OutlinedButton.icon(
             onPressed: onCreate,
             icon: const Icon(Icons.add),
-            label: const Text('Créer un article'),
+            label: Text(context.s.createProduct),
           ),
         ),
       ],
@@ -301,11 +305,11 @@ class _Summary extends StatelessWidget {
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              row('Sous-total', formatFcfa(cart.gross)),
+              row(context.s.subtotal, formatFcfa(cart.gross)),
               InkWell(
                 onTap: cart.isEmpty ? null : onDiscount,
                 child: row(
-                  cart.discount > 0 ? 'Remise' : 'Remise (toucher pour ajouter)',
+                  cart.discount > 0 ? context.s.discount : context.s.discountTapToAdd,
                   cart.discount > 0 ? '- ${formatFcfa(cart.discount)}' : formatFcfa(0),
                   color: cart.discount > 0 ? AppColors.success : null,
                   key: const Key('discount'),
@@ -314,7 +318,7 @@ class _Summary extends StatelessWidget {
               const Divider(),
               Row(
                 children: [
-                  Expanded(child: Text('Total', style: titleStyle(size: 22))),
+                  Expanded(child: Text(context.s.total, style: titleStyle(size: 22))),
                   Text(formatFcfa(cart.net), key: const Key('total'), style: titleStyle(size: 28, color: AppColors.violet)),
                 ],
               ),
@@ -356,7 +360,7 @@ class _DiscountDialogState extends State<DiscountDialog> {
   void _ok() {
     final v = parseFcfa(_value.text) ?? 0;
     if (_type == 'percent' && v > 100) {
-      setState(() => _error = 'Pas plus de 100 %.');
+      setState(() => _error = context.s.max100);
       return;
     }
     Navigator.pop(context, (v == 0 ? 'none' : _type, v));
@@ -364,14 +368,14 @@ class _DiscountDialogState extends State<DiscountDialog> {
 
   @override
   Widget build(BuildContext context) => AlertDialog(
-    title: const Text('Remise'),
+    title: Text(context.s.discount),
     content: Column(
       mainAxisSize: MainAxisSize.min,
       children: [
         Wrap(
           spacing: 8,
           children: [
-            ChoiceChip(label: const Text('Montant'), selected: _type == 'fixed', onSelected: (_) => setState(() => _type = 'fixed')),
+            ChoiceChip(label: Text(context.s.amount), selected: _type == 'fixed', onSelected: (_) => setState(() => _type = 'fixed')),
             ChoiceChip(label: const Text('%'), selected: _type == 'percent', onSelected: (_) => setState(() => _type = 'percent')),
           ],
         ),
@@ -381,7 +385,7 @@ class _DiscountDialogState extends State<DiscountDialog> {
           autofocus: true,
           keyboardType: TextInputType.number,
           decoration: InputDecoration(
-            labelText: 'Valeur de la remise',
+            labelText: context.s.discountValue,
             suffixText: _type == 'percent' ? '%' : 'FCFA',
           ),
         ),
@@ -389,8 +393,8 @@ class _DiscountDialogState extends State<DiscountDialog> {
       ],
     ),
     actions: [
-      TextButton(onPressed: () => Navigator.pop(context, ('none', 0)), child: const Text('Sans remise')),
-      FilledButton(onPressed: _ok, child: const Text('Appliquer')),
+      TextButton(onPressed: () => Navigator.pop(context, ('none', 0)), child: Text(context.s.noDiscount)),
+      FilledButton(onPressed: _ok, child: Text(context.s.apply)),
     ],
   );
 }

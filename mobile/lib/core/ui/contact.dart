@@ -3,6 +3,10 @@ import 'package:url_launcher/url_launcher.dart';
 
 import '../../features/account/account_flow.dart' show normalizePhone;
 import '../format/fcfa.dart';
+import '../../l10n/strings.dart';
+import '../../l10n/s_account.dart';
+import '../../l10n/s_common.dart';
+import '../../l10n/s_customers.dart';
 
 /// Message de relance (docs/01).
 String reminderText({
@@ -10,7 +14,7 @@ String reminderText({
   required String shop,
   required int amount,
 }) =>
-    'Bonjour $name, c\'est $shop. Il reste ${formatFcfa(amount)} à régler. Merci et bonne journée !';
+    S.current.reminder(name, shop, formatFcfa(amount));
 
 typedef UrlOpener = Future<void> Function(Uri uri);
 
@@ -32,7 +36,7 @@ Future<String?> askPhone(BuildContext context, String name) {
     context: context,
     builder: (context) => StatefulBuilder(
       builder: (context, setState) => AlertDialog(
-        title: Text('Numéro de $name'),
+        title: Text(context.s.numberOf(name)),
         content: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
@@ -51,18 +55,18 @@ Future<String?> askPhone(BuildContext context, String name) {
         actions: [
           TextButton(
             onPressed: () => Navigator.of(context).pop(),
-            child: const Text('Annuler'),
+            child: Text(context.s.cancel),
           ),
           FilledButton(
             onPressed: () {
               final p = normalizePhone(controller.text);
               if (p == null) {
-                setState(() => error = 'Ce numéro ne semble pas correct.');
+                setState(() => error = context.s.invalidPhone);
                 return;
               }
               Navigator.of(context).pop(p);
             },
-            child: const Text('Garder'),
+            child: Text(context.s.keep),
           ),
         ],
       ),

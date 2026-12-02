@@ -13,18 +13,17 @@ import '../../account/ui/widgets.dart';
 import '../../sales/sale_queue.dart';
 import '../../sales/ui/checkout_screen.dart' show methods;
 import '../customers_api.dart';
+import '../../../l10n/strings.dart';
+import '../../../l10n/s_account.dart';
+import '../../../l10n/s_common.dart';
+import '../../../l10n/s_customers.dart';
+import '../../../l10n/s_sales.dart';
 
 /// "Depuis 5 jours", "Depuis 1 semaine", "Depuis aujourd'hui".
 String sinceText(DateTime? since, {DateTime? now}) {
   if (since == null) return '';
   final days = (now ?? DateTime.now()).difference(since).inDays;
-  if (days <= 0) return "Depuis aujourd'hui";
-  if (days == 1) return 'Depuis hier';
-  if (days < 7) return 'Depuis $days jours';
-  final weeks = days ~/ 7;
-  if (days < 30) return weeks == 1 ? 'Depuis 1 semaine' : 'Depuis $weeks semaines';
-  final months = days ~/ 30;
-  return 'Depuis $months mois';
+  return S.current.sinceDays(days);
 }
 
 /// "Doit : 12 000 FCFA" en coral, ou "Aucun dû" en vert.
@@ -35,7 +34,7 @@ class BalanceText extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Text(
-    balance > 0 ? 'Doit : ${formatFcfa(balance)}' : 'Aucun dû',
+    context.s.owesLine(balance, formatFcfa(balance)),
     style: TextStyle(
       fontSize: size,
       fontWeight: FontWeight.w600,
@@ -84,11 +83,11 @@ class _CustomerDialogState extends ConsumerState<CustomerDialog> {
     final phoneText = _phone.text.trim();
     final phone = phoneText.isEmpty ? null : normalizePhone(phoneText);
     if (_name.text.trim().isEmpty) {
-      setState(() => _error = 'Écrivez le nom du client.');
+      setState(() => _error = context.s.nameRequired);
       return;
     }
     if (phoneText.isNotEmpty && phone == null) {
-      setState(() => _error = 'Ce numéro ne semble pas correct.');
+      setState(() => _error = context.s.invalidPhone);
       return;
     }
     setState(() => _busy = true);
@@ -100,7 +99,7 @@ class _CustomerDialogState extends ConsumerState<CustomerDialog> {
           : await api.update(c.id, name: _name.text.trim(), phone: phone);
       if (mounted) Navigator.pop(context, saved);
     } on ApiException catch (e) {
-      if (mounted) setState(() => _error = e.isNetwork ? 'Il faut du réseau pour enregistrer le client.' : (e.message ?? 'Réessayez.'));
+      if (mounted) setState(() => _error = context.s.saveCustomerError(e.isNetwork, e.message));
     } finally {
       if (mounted) setState(() => _busy = false);
     }
@@ -108,21 +107,21 @@ class _CustomerDialogState extends ConsumerState<CustomerDialog> {
 
   @override
   Widget build(BuildContext context) => AlertDialog(
-    title: Text(widget.customer == null ? 'Nouveau client' : 'Modifier le client'),
+    title: Text(widget.customer == null ? context.s.newCustomer : context.s.editCustomer),
     content: SingleChildScrollView(
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          TextField(controller: _name, textCapitalization: TextCapitalization.words, decoration: const InputDecoration(labelText: 'Nom du client *')),
+          TextField(controller: _name, textCapitalization: TextCapitalization.words, decoration: InputDecoration(labelText: context.s.customerName)),
           const SizedBox(height: 12),
-          TextField(controller: _phone, keyboardType: TextInputType.phone, decoration: const InputDecoration(labelText: 'Téléphone', prefixText: '+237 ')),
+          TextField(controller: _phone, keyboardType: TextInputType.phone, decoration: InputDecoration(labelText: context.s.phone, prefixText: '+237 ')),
           if (_error != null) Notice(_error!),
         ],
       ),
     ),
     actions: [
-      TextButton(onPressed: () => Navigator.pop(context), child: const Text('Fermer')),
-      FilledButton(onPressed: _busy ? null : _save, child: const Text('Enregistrer')),
+      TextButton(onPressed: () => Navigator.pop(context), child: Text(context.s.close)),
+      FilledButton(onPressed: _busy ? null : _save, child: Text(context.s.save)),
     ],
   );
 }
@@ -153,11 +152,11 @@ class _DebtPaymentDialogState extends ConsumerState<DebtPaymentDialog> {
   Future<void> _save() async {
     final amount = parseFcfa(_amount.text) ?? 0;
     if (amount <= 0) {
-      setState(() => _error = 'Indiquez le montant reçu.');
+      setState(() => _error = context.s.enterAmountReceived);
       return;
     }
     if (amount > widget.balance) {
-      setState(() => _error = '${widget.customer.name} ne doit que ${formatFcfa(widget.balance)}.');
+      setState(() => _error = context.s.onlyOwes(widget.customer.name, formatFcfa(widget.balance)));
       return;
     }
     setState(() {
@@ -170,7 +169,7 @@ class _DebtPaymentDialogState extends ConsumerState<DebtPaymentDialog> {
         kind: 'payment',
         path: '/customers/${widget.customer.id}/payments',
         body: {'id': _id, 'amount': amount, 'method': _method},
-        label: 'Paiement de ${widget.customer.name} : ${formatFcfa(amount)}',
+        label: S.current.customerPaymentOp(widget.customer.name, formatFcfa(amount)),
         createdAt: DateTime.now(),
       ),
     );
@@ -178,7 +177,7 @@ class _DebtPaymentDialogState extends ConsumerState<DebtPaymentDialog> {
     setState(() => _busy = false);
     switch (r) {
       case Refused(:final error):
-        setState(() => _error = error.message ?? 'Paiement refusé.');
+        setState(() => _error = error.message ?? context.s.paymentRefused);
       case Sent():
         Navigator.pop(context, 'sent');
       case Queued():
@@ -188,19 +187,19 @@ class _DebtPaymentDialogState extends ConsumerState<DebtPaymentDialog> {
 
   @override
   Widget build(BuildContext context) => AlertDialog(
-    title: const Text('Enregistrer un paiement'),
+    title: Text(context.s.recordPayment),
     content: SingleChildScrollView(
       child: Column(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text('${widget.customer.name} doit ${formatFcfa(widget.balance)}.'),
+          Text(context.s.owes(widget.customer.name, formatFcfa(widget.balance))),
           const SizedBox(height: 12),
           TextField(
             key: const Key('debt-amount'),
             controller: _amount,
             keyboardType: TextInputType.number,
-            decoration: const InputDecoration(labelText: 'Montant reçu', suffixText: 'FCFA'),
+            decoration: InputDecoration(labelText: context.s.amountReceived, suffixText: 'FCFA'),
           ),
           const SizedBox(height: 8),
           Wrap(
@@ -216,8 +215,8 @@ class _DebtPaymentDialogState extends ConsumerState<DebtPaymentDialog> {
       ),
     ),
     actions: [
-      TextButton(onPressed: () => Navigator.pop(context), child: const Text('Fermer')),
-      FilledButton(onPressed: _busy ? null : _save, child: const Text('Enregistrer')),
+      TextButton(onPressed: () => Navigator.pop(context), child: Text(context.s.close)),
+      FilledButton(onPressed: _busy ? null : _save, child: Text(context.s.save)),
     ],
   );
 }

@@ -1,6 +1,8 @@
 import 'package:material_ui/material_ui.dart';
 
 import 'app_theme.dart';
+import '../../l10n/strings.dart';
+import '../../l10n/s_common.dart';
 
 /// "Sellam Now" + point coral (02-branding).
 class BrandWordmark extends StatelessWidget {
@@ -39,7 +41,7 @@ class BrandSplash extends StatelessWidget {
   const BrandSplash({super.key});
 
   @override
-  Widget build(BuildContext context) => const Scaffold(
+  Widget build(BuildContext context) => Scaffold(
     backgroundColor: AppColors.navy,
     body: Center(
       child: Column(
@@ -51,7 +53,7 @@ class BrandSplash extends StatelessWidget {
           ),
           SizedBox(height: 12),
           Text(
-            'par Ladons',
+            context.s.byLadons,
             style: TextStyle(fontSize: 16, color: AppColors.muted),
           ),
         ],

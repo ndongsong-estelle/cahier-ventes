@@ -10,9 +10,11 @@ import '../../account/account_flow.dart' show messageFor;
 import '../../account/ui/widgets.dart';
 import '../customers_api.dart';
 import 'common.dart';
+import '../../../l10n/strings.dart';
+import '../../../l10n/s_customers.dart';
 
-const filters = {'all': 'Toutes', 'open': 'En cours', 'settled': 'Régularisées'};
-const sendReminderLabel = 'Envoyer un rappel';
+Map<String, String> get filters => {'all': S.current.filterAll, 'open': S.current.filterOpen, 'settled': S.current.filterSettled};
+String get sendReminderLabel => S.current.sendReminder;
 
 /// Dettes clients : Toutes / En cours / Régularisées, total dû, rappels (maquette "Dettes").
 class DebtsListScreen extends ConsumerWidget {
@@ -24,9 +26,9 @@ class DebtsListScreen extends ConsumerWidget {
       context: context,
       builder: (context) => SafeArea(
         child: targets.isEmpty
-            ? const Padding(
+            ? Padding(
                 padding: EdgeInsets.all(24),
-                child: Text('Aucun client avec dette n’a de numéro.'),
+                child: Text(context.s.noDebtorPhone),
               )
             : ListView(
                 shrinkWrap: true,
@@ -52,7 +54,7 @@ class DebtsListScreen extends ConsumerWidget {
     final filter = ref.watch(debtFilterProvider);
     final debts = ref.watch(debtsProvider);
     return Scaffold(
-      appBar: AppBar(title: const Text('Dettes clients')),
+      appBar: AppBar(title: Text(context.s.customerDebts)),
       body: Column(
         children: [
           Padding(
@@ -90,7 +92,7 @@ class DebtsListScreen extends ConsumerWidget {
                           Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              const Text('Total dû', style: TextStyle(color: AppColors.white)),
+                              Text(context.s.totalOwed, style: TextStyle(color: AppColors.white)),
                               Text(formatFcfa(d.totalDue), key: const Key('total-due'), style: titleStyle(size: 26, color: AppColors.white)),
                             ],
                           ),
@@ -99,9 +101,9 @@ class DebtsListScreen extends ConsumerWidget {
                     ),
                   ),
                   if (d.rows.isEmpty)
-                    const Padding(
+                    Padding(
                       padding: EdgeInsets.all(24),
-                      child: Text('Personne dans cette liste.', textAlign: TextAlign.center, style: TextStyle(color: AppColors.muted)),
+                      child: Text(context.s.nobodyInList, textAlign: TextAlign.center, style: TextStyle(color: AppColors.muted)),
                     ),
                   for (final r in d.rows)
                     ListTile(
@@ -126,12 +128,12 @@ class DebtsListScreen extends ConsumerWidget {
                       padding: const EdgeInsets.all(14),
                       child: Column(
                         children: [
-                          const Text('Vous pouvez envoyer un rappel WhatsApp à vos clients.', textAlign: TextAlign.center),
+                          Text(context.s.reminderHint, textAlign: TextAlign.center),
                           const SizedBox(height: 8),
                           OutlinedButton.icon(
                             onPressed: () => _remindSheet(context, ref, d.rows),
                             icon: const Icon(Icons.chat_outlined, color: AppColors.success),
-                            label: const Text(sendReminderLabel),
+                            label: Text(sendReminderLabel),
                           ),
                         ],
                       ),

@@ -15,11 +15,21 @@ import '../sales/sale_queue.dart';
 import '../sales/ui/new_sale_screen.dart' show pendingBanner;
 import 'dashboard_api.dart';
 import 'subscription_banner.dart';
+import '../../l10n/strings.dart';
+import '../../l10n/s_common.dart';
+import '../../l10n/s_home.dart';
+import '../../l10n/s_products.dart';
 
-const periods = {'today': "Aujourd'hui", 'yesterday': 'Hier', 'week': 'Semaine', 'month': 'Mois', 'custom': 'Période'};
-const newSaleAction = 'Nouvelle vente';
-const addProductAction = 'Ajouter un article';
-const customersAction = 'Voir mes clients';
+Map<String, String> get periods => {
+  'today': S.current.periodToday,
+  'yesterday': S.current.periodYesterday,
+  'week': S.current.periodWeek,
+  'month': S.current.periodMonth,
+  'custom': S.current.periodCustom,
+};
+String get newSaleAction => S.current.newSale;
+String get addProductAction => S.current.addProduct;
+String get customersAction => S.current.seeCustomers;
 
 /// Accueil : chiffres de la période, actions rapides, dernières ventes, alertes stock (maquette "Accueil").
 class HomeScreen extends ConsumerWidget {
@@ -63,7 +73,7 @@ class HomeScreen extends ConsumerWidget {
               ),
             ),
             const SizedBox(width: 10),
-            Expanded(child: Text(s.shopName ?? 'Mon magasin', overflow: TextOverflow.ellipsis)),
+            Expanded(child: Text(s.shopName ?? context.s.myShop, overflow: TextOverflow.ellipsis)),
           ],
         ),
       ),
@@ -107,7 +117,7 @@ class HomeScreen extends ConsumerWidget {
                 message: e is ApiException ? messageFor(e) : '$e',
                 onRetry: () => ref.invalidate(dashboardProvider),
               ),
-              data: (d) => _Body(d: d, periodLabel: d.mine ? 'Vos ventes du jour' : periods[period.key] ?? ''),
+              data: (d) => _Body(d: d, periodLabel: d.mine ? context.s.yourSalesToday : periods[period.key] ?? ''),
             ),
           ],
         ),
@@ -176,8 +186,8 @@ class _Body extends ConsumerWidget {
         ),
         Row(
           children: [
-            tile(Icons.shopping_cart_outlined, '${d.salesCount}', 'Ventes', key: const Key('sales-count')),
-            tile(Icons.account_balance_wallet_outlined, formatFcfa(d.collected), 'Encaissé', color: AppColors.success, key: const Key('collected')),
+            tile(Icons.shopping_cart_outlined, '${d.salesCount}', context.s.sales, key: const Key('sales-count')),
+            tile(Icons.account_balance_wallet_outlined, formatFcfa(d.collected), context.s.collected, color: AppColors.success, key: const Key('collected')),
           ],
         ),
         if (d.customersWithDebt != null)
@@ -186,13 +196,13 @@ class _Body extends ConsumerWidget {
               tile(
                 Icons.people_outline,
                 '${d.customersWithDebt}',
-                'Clients avec dette',
+                context.s.customersOnCredit,
                 color: AppColors.coralDark,
                 sub: (d.debtsRemaining ?? 0) > 0 ? formatFcfa(d.debtsRemaining!) : null,
                 onTap: () => context.push(Routes.debts),
                 key: const Key('debtors'),
               ),
-              tile(Icons.inventory_2_outlined, '${d.productsCount ?? 0}', 'Articles', onTap: () => context.go(Routes.articles)),
+              tile(Icons.inventory_2_outlined, '${d.productsCount ?? 0}', context.s.tabProducts, onTap: () => context.go(Routes.articles)),
             ],
           ),
         if (d.grossProfit != null)
@@ -200,21 +210,21 @@ class _Body extends ConsumerWidget {
             color: AppColors.tint,
             child: ListTile(
               leading: const Icon(Icons.trending_up, color: AppColors.success),
-              title: Text('Bénéfice brut estimé : ${formatFcfa(d.grossProfit!)}', key: const Key('profit')),
-              subtitle: Text('calculé sur ${d.marginCoverage ?? 0} % de vos ventes'),
+              title: Text(context.s.estimatedProfit(formatFcfa(d.grossProfit!)), key: const Key('profit')),
+              subtitle: Text(context.s.profitCoverage(d.marginCoverage ?? 0)),
             ),
           ),
         const SizedBox(height: 16),
-        Text('Actions rapides', style: Theme.of(context).textTheme.titleMedium),
+        Text(context.s.quickActions, style: Theme.of(context).textTheme.titleMedium),
         const SizedBox(height: 8),
         BigButton(label: newSaleAction, icon: Icons.add_shopping_cart, onPressed: () => context.push(Routes.newSale)),
         const SizedBox(height: 8),
         if (s.can('products.create'))
-          OutlinedButton.icon(onPressed: () => context.push(Routes.newProduct), icon: const Icon(Icons.add_box_outlined), label: const Text(addProductAction)),
-        OutlinedButton.icon(onPressed: () => context.go(Routes.customers), icon: const Icon(Icons.people_outline), label: const Text(customersAction)),
+          OutlinedButton.icon(onPressed: () => context.push(Routes.newProduct), icon: const Icon(Icons.add_box_outlined), label: Text(addProductAction)),
+        OutlinedButton.icon(onPressed: () => context.go(Routes.customers), icon: const Icon(Icons.people_outline), label: Text(customersAction)),
         const SizedBox(height: 16),
-        Text('Dernières ventes', style: Theme.of(context).textTheme.titleMedium),
-        if (d.latest.isEmpty) const Text('Pas encore de vente.', style: TextStyle(color: AppColors.muted)),
+        Text(context.s.latestSales, style: Theme.of(context).textTheme.titleMedium),
+        if (d.latest.isEmpty) Text(context.s.noSalesYet, style: TextStyle(color: AppColors.muted)),
         for (final sale in d.latest)
           ListTile(
             contentPadding: EdgeInsets.zero,
@@ -225,14 +235,14 @@ class _Body extends ConsumerWidget {
           ),
         if (d.lowStock.isNotEmpty) ...[
           const SizedBox(height: 16),
-          Text('Alertes stock', style: Theme.of(context).textTheme.titleMedium),
+          Text(context.s.stockAlerts, style: Theme.of(context).textTheme.titleMedium),
           for (final a in d.lowStock)
             ListTile(
               contentPadding: EdgeInsets.zero,
               leading: const Icon(Icons.warning_amber_rounded, color: AppColors.coralDark),
               title: Text(a.name),
               subtitle: Text(
-                a.state == 'out' ? 'Rupture' : 'Stock faible : ${a.quantity}',
+                context.s.lowStockLine(a.state, a.quantity),
                 style: const TextStyle(color: AppColors.coralDark),
               ),
               onTap: () => context.push(Routes.product(a.id)),
