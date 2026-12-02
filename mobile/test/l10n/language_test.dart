@@ -190,8 +190,9 @@ void main() {
         count++;
         expect(fr.trim(), isNotEmpty, reason: '${f.path}: $en');
         expect(en.trim(), isNotEmpty, reason: '${f.path}: $fr');
-        if (!same.contains(fr))
+        if (!same.contains(fr)) {
           expect(en, isNot(fr), reason: '${f.path}: « $fr » non traduit');
+        }
         expect(
           en,
           isNot(matches(RegExp(r'[éèàùâêîôûç«»]'))),
@@ -216,8 +217,9 @@ void main() {
       if (!p.endsWith('.dart') ||
           p.contains('/l10n/') ||
           p.endsWith('.g.dart') ||
-          p.endsWith('dates.dart'))
+          p.endsWith('dates.dart')) {
         continue;
+      }
       final lines = f.readAsLinesSync();
       for (var i = 0; i < lines.length; i++) {
         final l = lines[i].trim();
