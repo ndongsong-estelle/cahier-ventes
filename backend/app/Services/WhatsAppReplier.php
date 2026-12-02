@@ -23,20 +23,26 @@ class WhatsAppReplier
 
     public const TOO_MANY = 'too_many';
 
-    public static function text(string $outcome): string
+    /**
+     * Texte de la réponse dans la langue de l'app au moment de la demande (fr ou en).
+     * Langue inconnue (aucune demande pour ce numéro) : les deux langues.
+     */
+    public static function text(string $outcome, ?string $locale = 'fr'): string
     {
-        return match ($outcome) {
+        $fr = match ($outcome) {
             self::VERIFIED => "C'est bon, votre numéro est vérifié. Retournez dans Sellam Now : la connexion se fait toute seule.",
             self::WRONG_CODE => 'Ce code ne correspond pas. Retournez dans Sellam Now, touchez « Recommencer » et envoyez le message sans le modifier.',
             self::TOO_MANY => "Trop d'essais. Retournez dans Sellam Now et touchez « Recommencer ».",
             default => "Nous n'avons pas de demande en cours pour ce numéro WhatsApp. Dans Sellam Now, saisissez le numéro de ce WhatsApp, puis recommencez.",
         };
+
+        return $locale === null ? $fr."\n\n".__($fr, [], 'en') : __($fr, [], $locale);
     }
 
     /** Envoie la réponse ; une panne de Meta ne doit jamais faire échouer le webhook. */
-    public function reply(string $to, string $outcome, ?string $replyTo = null): void
+    public function reply(string $to, string $outcome, ?string $replyTo = null, ?string $locale = 'fr'): void
     {
-        $text = self::text($outcome);
+        $text = self::text($outcome, $locale);
         if (VerificationConfig::logDriver()) {
             Log::info("[WhatsApp] réponse à $to : $text");
 

@@ -37,7 +37,7 @@ class Store extends Model
     public static function createFor(User $user): self
     {
         $store = static::create([
-            'name' => 'Mon magasin',
+            'name' => __('Mon magasin'), // langue de l'app à la création du compte
             'phone' => $user->phone,
             'plan' => 'essai',
             'plan_expires_at' => now()->addDays(30),

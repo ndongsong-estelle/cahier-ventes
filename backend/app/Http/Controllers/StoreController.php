@@ -90,7 +90,7 @@ class StoreController extends Controller
         }
         $taken = $store->users()->count() + StoreInvitation::pending()->where('phone', '!=', $phone)->count();
         if ($taken >= $store->max_members) {
-            return ApiError::make('members_limit', "Votre abonnement permet {$store->max_members} personnes au plus.", 422);
+            return ApiError::make('members_limit', __('Votre abonnement permet :n personnes au plus.', ['n' => $store->max_members]), 422);
         }
 
         StoreInvitation::pending()->where('phone', $phone)->update(['declined_at' => now()]);

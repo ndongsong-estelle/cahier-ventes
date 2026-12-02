@@ -8,6 +8,7 @@ use App\Models\Product;
 use App\Models\Sale;
 use App\Models\StockMovement;
 use App\Models\Store;
+use App\Pdf\ReceiptPdf;
 use App\Support\ApiError;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Support\Carbon;
@@ -60,8 +61,8 @@ class SaleService
                 return response()->json([
                     'code' => 'stock_insufficient',
                     'message' => count($short) === 1
-                        ? "Il ne reste que {$short[0]['available']} « {$short[0]['name']} »."
-                        : 'Le stock ne suffit pas pour certains articles.',
+                        ? __('Il ne reste que :available « :name ».', ['available' => $short[0]['available'], 'name' => $short[0]['name']])
+                        : __('Le stock ne suffit pas pour certains articles.'),
                     'items' => $short,
                 ], 422);
             }
@@ -178,7 +179,7 @@ class SaleService
             if ($data['amount'] > $remaining) {
                 return response()->json([
                     'code' => 'amount_too_big',
-                    'message' => 'Le reste à payer est de '.number_format($remaining, 0, ',', ' ').' FCFA.',
+                    'message' => __('Le reste à payer est de :amount.', ['amount' => ReceiptPdf::fcfa($remaining)]),
                     'max' => $remaining,
                 ], 422);
             }
@@ -208,7 +209,7 @@ class SaleService
             if ($data['amount'] > $paid) {
                 return response()->json([
                     'code' => 'amount_too_big',
-                    'message' => 'Au plus '.number_format($paid, 0, ',', ' ').' FCFA ont été payés.',
+                    'message' => __('Au plus :amount ont été payés.', ['amount' => ReceiptPdf::fcfa($paid)]),
                     'max' => $paid,
                 ], 422);
             }

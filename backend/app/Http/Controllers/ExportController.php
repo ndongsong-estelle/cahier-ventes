@@ -16,9 +16,29 @@ use Symfony\Component\HttpFoundation\Response;
 /** Exports du propriétaire : ventes, paiements, dettes (CSV pour Excel) et récapitulatif PDF. */
 class ExportController extends Controller
 {
-    private const METHODS = ['cash' => 'Espèces', 'orange_money' => 'Orange Money', 'mtn_momo' => 'MTN Mobile Money', 'transfer' => 'Virement', 'other' => 'Autre'];
+    /** Moyens de paiement, dans la langue de l'app (X-App-Locale). */
+    private static function method(string $m): string
+    {
+        return match ($m) {
+            'cash' => __('Espèces'),
+            'orange_money' => 'Orange Money',
+            'mtn_momo' => 'MTN Mobile Money',
+            'transfer' => __('Virement'),
+            'other' => __('Autre'),
+            default => $m,
+        };
+    }
 
-    private const STATUS = ['PAID' => 'Payée', 'PARTIALLY_PAID' => 'Payée en partie', 'UNPAID' => 'Non payée', 'CANCELLED' => 'Annulée'];
+    private static function status(string $s): string
+    {
+        return match ($s) {
+            Sale::PAID => __('Payée'),
+            Sale::PARTIALLY_PAID => __('Payée en partie'),
+            Sale::UNPAID => __('Non payée'),
+            Sale::CANCELLED => __('Annulée'),
+            default => $s,
+        };
+    }
 
     public function csv(Request $request, string $type): Response
     {
@@ -34,7 +54,7 @@ class ExportController extends Controller
         foreach ($rows as $row) {
             $out .= implode(';', array_map([$this, 'cell'], $row))."\r\n";
         }
-        $name = ['sales' => 'ventes', 'payments' => 'paiements', 'debts' => 'dettes'][$type].'-'.$from->format('Y-m-d').'.csv';
+        $name = (app()->getLocale() === 'en' ? ['sales' => 'sales', 'payments' => 'payments', 'debts' => 'credit'] : ['sales' => 'ventes', 'payments' => 'paiements', 'debts' => 'dettes'])[$type].'-'.$from->format('Y-m-d').'.csv';
 
         return response($out, 200, [
             'Content-Type' => 'text/csv; charset=UTF-8',
@@ -58,13 +78,13 @@ class ExportController extends Controller
         $r = SimplePdf::WIDTH - $pdf->margin;
         $pdf->text($store->name, $l, 20, true, 'left', [0.055, 0.102, 0.31]);
         $pdf->down(22);
-        $pdf->text('Récapitulatif du '.$from->timezone(DashboardController::TZ)->format('d/m/Y').' au '.$to->timezone(DashboardController::TZ)->format('d/m/Y'), $l, 12, false, 'left', [0.392, 0.412, 0.522]);
+        $pdf->text(__('Récapitulatif du :from au :to', ['from' => $from->timezone(DashboardController::TZ)->format('d/m/Y'), 'to' => $to->timezone(DashboardController::TZ)->format('d/m/Y')]), $l, 12, false, 'left', [0.392, 0.412, 0.522]);
         $pdf->down(30);
         foreach ([
-            ['Ventes (nettes)', ReceiptPdf::fcfa($net)],
-            ['Nombre de ventes', (string) $count],
-            ['Encaissé', ReceiptPdf::fcfa($collected)],
-            ['Dettes restantes (à ce jour)', ReceiptPdf::fcfa($debts)],
+            [__('Ventes (nettes)'), ReceiptPdf::fcfa($net)],
+            [__('Nombre de ventes'), (string) $count],
+            [__('Encaissé'), ReceiptPdf::fcfa($collected)],
+            [__('Dettes restantes (à ce jour)'), ReceiptPdf::fcfa($debts)],
         ] as [$label, $value]) {
             $pdf->text($label, $l, 12);
             $pdf->text($value, $r, 12, true, 'right');
@@ -73,21 +93,21 @@ class ExportController extends Controller
         $pdf->down(10);
         $pdf->rule();
         $pdf->down(20);
-        $pdf->text('Ventes de la période', $l, 12, true);
+        $pdf->text(__('Ventes de la période'), $l, 12, true);
         foreach ($this->sales($from, $to) as $i => $row) {
             if ($i === 0) {
                 continue;
             }
             $pdf->down(15);
             $pdf->text($row[0].'  '.$row[1].'  '.($row[2] ?: '—'), $l, 9);
-            $pdf->text($row[6].' FCFA · '.$row[9], $r, 9, false, 'right');
+            $pdf->text(ReceiptPdf::fcfa((int) $row[6]).' · '.$row[9], $r, 9, false, 'right');
         }
         $pdf->down(30);
-        $pdf->text('Sellam Now, par Ladons', SimplePdf::WIDTH / 2, 9, false, 'center', [0.392, 0.412, 0.522]);
+        $pdf->text(__('Sellam Now, par Ladons'), SimplePdf::WIDTH / 2, 9, false, 'center', [0.392, 0.412, 0.522]);
 
         return response($pdf->output(), 200, [
             'Content-Type' => 'application/pdf',
-            'Content-Disposition' => 'attachment; filename="recapitulatif-'.$from->format('Y-m-d').'.pdf"',
+            'Content-Disposition' => 'attachment; filename="'.(app()->getLocale() === 'en' ? 'summary' : 'recapitulatif').'-'.$from->format('Y-m-d').'.pdf"',
             'Cache-Control' => 'private, no-store',
         ]);
     }
@@ -105,14 +125,14 @@ class ExportController extends Controller
 
     private function sales(Carbon $from, Carbon $to): array
     {
-        $rows = [['Numéro', 'Date', 'Client', 'Vendeur', 'Brut', 'Remise', 'Net', 'Payé', 'Reste', 'Statut']];
+        $rows = [[__('Numéro'), __('Date'), __('Client'), __('Vendeur'), __('Brut'), __('Remise'), __('Net'), __('Payé'), __('Reste'), __('Statut')]];
         Sale::with(['customer', 'user', 'payments'])->whereBetween('sold_at', [$from, $to])->orderBy('sold_at')->get()
             ->each(function (Sale $s) use (&$rows) {
                 $paid = (int) $s->payments->sum('amount');
                 $rows[] = [
                     $s->number, $s->sold_at->timezone(DashboardController::TZ)->format('d/m/Y H:i'), $s->customer?->name ?? '',
                     $s->user?->name ?? $s->user?->phone ?? '', $s->gross, $s->discount, $s->net, $paid,
-                    $s->status === Sale::CANCELLED ? 0 : max(0, $s->net - $paid), self::STATUS[$s->status] ?? $s->status,
+                    $s->status === Sale::CANCELLED ? 0 : max(0, $s->net - $paid), self::status($s->status),
                 ];
             });
 
@@ -121,13 +141,13 @@ class ExportController extends Controller
 
     private function payments(Carbon $from, Carbon $to): array
     {
-        $rows = [['Date', 'Vente', 'Client', 'Montant', 'Moyen', 'Type']];
+        $rows = [[__('Date'), __('Vente'), __('Client'), __('Montant'), __('Moyen'), __('Type')]];
         Payment::with(['sale'])->whereBetween('paid_at', [$from, $to])->orderBy('paid_at')->get()
             ->each(function (Payment $p) use (&$rows) {
                 $rows[] = [
                     $p->paid_at->timezone(DashboardController::TZ)->format('d/m/Y H:i'), $p->sale?->number ?? '',
                     $p->customer_id ? (Customer::find($p->customer_id)?->name ?? '') : '', $p->amount,
-                    self::METHODS[$p->method] ?? $p->method, $p->amount < 0 ? 'Remboursement' : 'Paiement',
+                    self::method($p->method), $p->amount < 0 ? __('Remboursement') : __('Paiement'),
                 ];
             });
 
@@ -136,7 +156,7 @@ class ExportController extends Controller
 
     private function debts(): array
     {
-        $rows = [['Client', 'Téléphone', 'Doit', 'Depuis']];
+        $rows = [[__('Client'), __('Téléphone'), __('Doit'), __('Depuis')]];
         $balances = DebtService::balances()->filter(fn ($b) => $b['balance'] > 0)->sortByDesc('balance');
         $customers = Customer::whereIn('id', $balances->keys()->all())->get()->keyBy('id');
         foreach ($balances as $id => $b) {

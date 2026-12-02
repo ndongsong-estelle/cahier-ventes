@@ -18,7 +18,7 @@ class OtpVerification extends Model
 
     public const EXPIRED = 'expired';
 
-    protected $fillable = ['phone', 'channel', 'code_hash', 'status', 'attempts', 'device', 'wa_message_id', 'expires_at', 'verified_at'];
+    protected $fillable = ['phone', 'channel', 'code_hash', 'status', 'attempts', 'device', 'wa_message_id', 'expires_at', 'verified_at', 'locale'];
 
     protected $hidden = ['code_hash'];
 

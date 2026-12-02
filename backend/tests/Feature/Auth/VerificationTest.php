@@ -271,7 +271,7 @@ it('WhatsApp : mauvais code ou autre numéro → réponse qui explique quoi fair
     $bodies = Http::recorded()->map(fn ($pair) => $pair[0]['text']['body'])->all();
     expect($bodies)->toBe([
         WhatsAppReplier::text(WhatsAppReplier::WRONG_CODE),
-        WhatsAppReplier::text(WhatsAppReplier::NO_REQUEST),
+        WhatsAppReplier::text(WhatsAppReplier::NO_REQUEST, null), // numéro jamais vu : langue inconnue, les deux langues
     ]);
     $this->getJson("/api/auth/whatsapp/status/$id")->assertJson(['status' => 'pending']);
 });
@@ -296,4 +296,21 @@ it('WhatsApp : sans jeton d’accès, la vérification marche sans réponse', fu
     metaWebhook($this, WhatsAppWebhook::fakePayload('+237690123456', "SELLAM-$code"))->assertOk();
     Http::assertNothingSent();
     $this->getJson("/api/auth/whatsapp/status/$id")->assertJson(['status' => 'verified']);
+});
+
+it('WhatsApp : réponse dans la langue de l’app au moment de la demande', function () {
+    channels(true, false);
+    $res = $this->withHeaders(['X-App-Locale' => 'en'])
+        ->postJson('/api/auth/whatsapp/init', ['phone' => '690123456', 'device' => device()])->assertCreated();
+    preg_match('/SELLAM-(\d{6})/', urldecode($res->json('wa_link')), $m);
+    metaReplies();
+    $wrong = $m[1] === '000000' ? '000001' : '000000';
+    metaWebhook($this, WhatsAppWebhook::fakePayload('+237690123456', "SELLAM-$wrong"));
+    metaWebhook($this, WhatsAppWebhook::fakePayload('+237690123456', "SELLAM-{$m[1]}"));
+
+    $bodies = Http::recorded()->map(fn ($pair) => $pair[0]['text']['body'])->all();
+    expect($bodies[0])->toStartWith('This code does not match.');
+    expect($bodies[1])->toStartWith('Done, your number is verified.');
+    expect(WhatsAppReplier::text(WhatsAppReplier::NO_REQUEST, null))
+        ->toContain('Nous n\'avons pas de demande')->toContain('We have no pending request');
 });

@@ -44,10 +44,10 @@ class WhatsAppWebhook
             return;
         }
 
-        $outcome = DB::transaction(function () use ($id, $from, $m) {
+        [$outcome, $locale] = DB::transaction(function () use ($id, $from, $m) {
             // Idempotence : un message rejoué par Meta n'est traité qu'une fois (et ne reçoit qu'une réponse).
             if (DB::table('whatsapp_messages')->insertOrIgnore(['message_id' => $id, 'from' => $from, 'created_at' => now()]) === 0) {
-                return null;
+                return [null, null];
             }
 
             $verification = OtpVerification::where('channel', 'whatsapp')
@@ -58,16 +58,20 @@ class WhatsAppWebhook
                 ->lockForUpdate()
                 ->first();
             if (! $verification) {
-                return WhatsAppReplier::NO_REQUEST;
+                // Langue de la dernière demande de ce numéro, s'il y en a eu une ; sinon les deux langues.
+                $last = OtpVerification::where('channel', 'whatsapp')->where('phone', $from)->latest()->value('locale');
+
+                return [WhatsAppReplier::NO_REQUEST, $last];
             }
+            $locale = $verification->locale;
             $verification->increment('attempts');
             if ($verification->attempts > config('otp.max_attempts')) {
                 $verification->update(['status' => OtpVerification::EXPIRED]);
 
-                return WhatsAppReplier::TOO_MANY;
+                return [WhatsAppReplier::TOO_MANY, $locale];
             }
             if (! Hash::check($m[1], $verification->code_hash)) {
-                return WhatsAppReplier::WRONG_CODE;
+                return [WhatsAppReplier::WRONG_CODE, $locale];
             }
             $verification->update([
                 'status' => OtpVerification::VERIFIED,
@@ -75,14 +79,14 @@ class WhatsAppWebhook
                 'wa_message_id' => $id,
             ]);
 
-            return WhatsAppReplier::VERIFIED;
+            return [WhatsAppReplier::VERIFIED, $locale];
         });
 
         if ($outcome) {
             // no_request revient souvent quand le WhatsApp de l'utilisateur est sur un autre numéro que celui saisi.
             Usage::event('otp.whatsapp.message', ['outcome' => $outcome, 'phone' => Usage::maskPhone($from)], $outcome === WhatsAppReplier::VERIFIED ? 'info' : 'notice');
             // Après la réponse HTTP : Meta attend un 200 rapide, l'envoi ne doit pas le retarder.
-            defer(fn () => $this->replier->reply($from, $outcome, $id));
+            defer(fn () => $this->replier->reply($from, $outcome, $id, $locale));
         }
     }
 

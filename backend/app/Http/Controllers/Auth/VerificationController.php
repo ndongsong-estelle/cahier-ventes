@@ -202,6 +202,7 @@ class VerificationController extends Controller
             'code_hash' => Hash::make($code),
             'device' => $device,
             'expires_at' => now()->addSeconds(config('otp.ttl')),
+            'locale' => app()->getLocale(),
         ]);
     }
 
@@ -215,14 +216,14 @@ class VerificationController extends Controller
     // Texte sans accents : reste en GSM-7, un seul SMS facturé.
     private function smsText(string $code): string
     {
-        $text = "Sellam Now : votre code est {$code}. Valable 10 min. Ne le communiquez a personne.";
+        $text = __('Sellam Now : votre code est :code. Valable 10 min. Ne le communiquez a personne.', ['code' => $code]);
 
         return ($hash = config('otp.android_app_hash')) ? "$text\n$hash" : $text;
     }
 
     private function channelOff(string $name): JsonResponse
     {
-        return ApiError::make('channel_disabled', "La vérification par $name est désactivée.", 403);
+        return ApiError::make('channel_disabled', __('La vérification par :name est désactivée.', ['name' => $name]), 403);
     }
 
     private function invalidPhone(): JsonResponse

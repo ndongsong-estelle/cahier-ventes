@@ -3,6 +3,7 @@
 use App\Http\Middleware\AddServerTime;
 use App\Http\Middleware\LogRequest;
 use App\Http\Middleware\ResolveStore;
+use App\Http\Middleware\SetAppLocale;
 use App\Http\Middleware\TouchDevice;
 use App\Support\Usage;
 use Illuminate\Foundation\Application;
@@ -18,7 +19,7 @@ return Application::configure(basePath: dirname(__DIR__))
         health: '/up',
     )
     ->withMiddleware(function (Middleware $middleware): void {
-        $middleware->api(prepend: [LogRequest::class, AddServerTime::class]);
+        $middleware->api(prepend: [LogRequest::class, SetAppLocale::class, AddServerTime::class]);
         $middleware->alias(['touch.device' => TouchDevice::class, 'store' => ResolveStore::class]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {

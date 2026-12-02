@@ -156,7 +156,7 @@ class AuthController extends Controller
 
         return response()->json([
             'code' => 'wrong_pin',
-            'message' => "Ce n'est pas le bon code secret.",
+            'message' => __("Ce n'est pas le bon code secret."),
             'attempts_left' => config('pilote.pin_max_attempts') - $attempts,
         ], 422);
     }
@@ -167,7 +167,7 @@ class AuthController extends Controller
 
         return response()->json([
             'code' => 'locked',
-            'message' => "Trop d'essais. Réessayez dans {$minutes} minutes.",
+            'message' => __("Trop d'essais. Réessayez dans :minutes minutes.", ['minutes' => $minutes]),
             'retry_after_minutes' => $minutes,
         ], 423);
     }

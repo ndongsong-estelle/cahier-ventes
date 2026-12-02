@@ -5,6 +5,7 @@ namespace App\Services;
 use App\Models\Customer;
 use App\Models\Payment;
 use App\Models\Sale;
+use App\Pdf\ReceiptPdf;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
@@ -62,8 +63,8 @@ class DebtService
                 return response()->json([
                     'code' => 'amount_too_big',
                     'message' => $balance === 0
-                        ? 'Ce client ne doit rien.'
-                        : $customer->name.' ne doit que '.number_format($balance, 0, ',', ' ').' FCFA.',
+                        ? __('Ce client ne doit rien.')
+                        : __(':name ne doit que :amount.', ['name' => $customer->name, 'amount' => ReceiptPdf::fcfa($balance)]),
                     'max' => $balance,
                 ], 422);
             }
