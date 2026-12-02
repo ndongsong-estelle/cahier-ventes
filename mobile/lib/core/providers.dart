@@ -1,3 +1,5 @@
+import 'dart:io' show Platform;
+
 import 'package:dio/dio.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -8,7 +10,9 @@ import 'auth/token_store.dart';
 import 'config/app_config.dart';
 import 'db/database.dart';
 import 'db/settings_store.dart';
+import 'l10n/locale_controller.dart';
 import 'photos/photo_service.dart';
+import 'telemetry/error_reporter.dart';
 import 'ui/contact.dart';
 import 'ui/share.dart';
 
@@ -41,8 +45,46 @@ final apiClientProvider = Provider<ApiClient>((ref) {
       settings.set(SettingKey.clockOffsetSeconds, '$offset');
     },
     onUnauthorized: () => ref.read(sessionProvider.notifier).expired(),
+    headers: () => {
+      'X-App-Version': AppConfig.appVersion,
+      'X-Platform': platformName,
+      'X-App-Locale': ref.read(localeProvider).languageCode,
+    },
     adapter: ref.watch(httpAdapterProvider),
   );
+});
+
+/// « android 13 », court, pour les journaux.
+final String platformName = () {
+  try {
+    final version = RegExp(r'\d+(\.\d+)?')
+        .firstMatch(Platform.operatingSystemVersion)
+        ?.group(0);
+    return [Platform.operatingSystem, ?version].join(' ');
+  } catch (_) {
+    return 'unknown';
+  }
+}();
+
+/// Rapporteur d'erreurs : plantages, erreurs asynchrones, réponses 5xx (voir main.dart).
+final errorReporterProvider = Provider<ErrorReporter>((ref) {
+  final settings = ref.watch(settingsStoreProvider);
+  final api = ref.watch(apiClientProvider);
+  final reporter = ErrorReporter(
+    settings: settings,
+    send: (body) => api.post(ApiClient.clientErrorsPath, body),
+    context: () async => {
+      'app_version': AppConfig.appVersion,
+      'platform': platformName,
+      'locale': ref.read(localeProvider).languageCode,
+      'device_id': await settings.get(SettingKey.deviceId),
+    },
+  );
+  // Le rapporteur s'abonne aux réponses 5xx (dans ce sens pour éviter une dépendance circulaire).
+  api.onServerError = (e, stack) =>
+      reporter.record('api', e, stack, requestId: e.requestId);
+  ref.onDispose(() => api.onServerError = null);
+  return reporter;
 });
 
 final authApiProvider = Provider<AuthApi>(
