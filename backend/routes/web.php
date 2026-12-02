@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\Admin\AdminController;
+use App\Http\Controllers\Admin\ClientErrorsController;
 use App\Http\Controllers\SiteController;
 use App\Http\Middleware\AdminOnly;
 use Illuminate\Support\Facades\Route;
@@ -25,5 +26,7 @@ Route::prefix('admin')->name('admin.')->group(function () {
         Route::post('magasins/{store}', [AdminController::class, 'store'])->name('store');
         Route::get('reglages', [AdminController::class, 'settings'])->name('settings');
         Route::post('reglages', [AdminController::class, 'saveSettings'])->name('settings.save');
+        Route::get('erreurs', [ClientErrorsController::class, 'index'])->name('errors');
+        Route::get('erreurs/{fingerprint}', [ClientErrorsController::class, 'show'])->name('error')->where('fingerprint', '[0-9a-f]{40}');
     });
 });

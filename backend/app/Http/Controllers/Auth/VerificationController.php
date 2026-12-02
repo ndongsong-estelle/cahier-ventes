@@ -10,6 +10,7 @@ use App\Services\WhatsAppWebhook;
 use App\Sms\SmsSender;
 use App\Support\ApiError;
 use App\Support\PhoneNumber;
+use App\Support\Usage;
 use App\Support\VerificationConfig;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -47,6 +48,7 @@ class VerificationController extends Controller
         $code = $this->newCode();
         $verification = $this->start($phone, 'whatsapp', $code, $data['device']);
         $text = "SELLAM-$code";
+        Usage::event('otp.whatsapp.init', ['verification' => $verification->id, 'phone' => Usage::maskPhone($phone)]);
         if (VerificationConfig::logDriver()) {
             Log::info("[WhatsApp] $phone doit envoyer : $text (demande {$verification->id})");
         }
@@ -84,6 +86,9 @@ class VerificationController extends Controller
     public function webhook(Request $request, WhatsAppWebhook $webhook): JsonResponse
     {
         if (! $webhook->signatureIsValid($request->getContent(), (string) $request->header('X-Hub-Signature-256'))) {
+            // Le plus souvent : WHATSAPP_APP_SECRET faux ou absent.
+            Usage::event('otp.whatsapp.bad_signature', ['secret_set' => (bool) config('otp.whatsapp.app_secret')], 'warning');
+
             return ApiError::make('bad_signature', 'Signature invalide.', 401);
         }
         $webhook->handle($request->json()->all());
@@ -122,7 +127,13 @@ class VerificationController extends Controller
 
         $code = $this->newCode();
         $verification = $this->start($phone, 'sms', $code, $data['device']);
-        $sms->send($phone, $this->smsText($code));
+        try {
+            $sms->send($phone, $this->smsText($code));
+        } catch (\Throwable $e) {
+            Usage::event('otp.sms.send_failed', ['verification' => $verification->id, 'phone' => Usage::maskPhone($phone), 'error' => class_basename($e)], 'error');
+            throw $e;
+        }
+        Usage::event('otp.sms.sent', ['verification' => $verification->id, 'phone' => Usage::maskPhone($phone)]);
 
         return response()->json([
             'id' => $verification->id,
@@ -146,6 +157,8 @@ class VerificationController extends Controller
             }
             $verification->increment('attempts');
             if (! Hash::check($data['code'], $verification->code_hash)) {
+                Usage::event('otp.sms.wrong_code', ['verification' => $verification->id, 'attempts' => $verification->attempts], 'notice');
+
                 return ApiError::make('wrong_code', 'Ce code ne correspond pas.', 422);
             }
             $verification->update(['status' => OtpVerification::VERIFIED, 'verified_at' => now()]);
@@ -164,6 +177,13 @@ class VerificationController extends Controller
             }
             $verification->update(['status' => OtpVerification::USED]);
             $login = AccountService::loginVerified($verification->phone, $verification->device ?? []);
+            Usage::event('auth.verified', [
+                'channel' => $verification->channel,
+                'verification' => $verification->id,
+                'user' => $login['user']->id,
+                'created' => $login['created'],
+                'seconds' => (int) $verification->created_at->diffInSeconds(now()),
+            ]);
 
             return response()->json(['status' => OtpVerification::VERIFIED]
                 + AccountService::payload($login['user'], $login['token'], $login['created']));

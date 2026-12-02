@@ -38,6 +38,9 @@ Toutes les données des magasins (articles, ventes, clients, photos) vivent sur 
     SESSION_SECURE_COOKIE=true
     CACHE_STORE=database
     QUEUE_CONNECTION=sync
+    LOG_STACK=daily                 # un fichier laravel-AAAA-MM-JJ.log par jour (erreurs détaillées)
+    LOG_DAILY_DAYS=30
+    LOG_LEVEL=info
 
     # Vérification du numéro (valeurs de départ ; /admin > Réglages les change à chaud)
     OTP_WHATSAPP_ENABLED=false
@@ -166,7 +169,28 @@ Les envois sont limités (5 par heure et par numéro, 10 par IP, 500 par jour en
 
 Les deux cochés : WhatsApp d'abord, avec le lien « Pas de WhatsApp ? Recevoir un code par SMS ».
 
-## 10. Points à surveiller
+## 10. Suivre l'utilisation et les bugs
+
+Trois sources, reliées par le même identifiant de requête (`X-Request-Id`, renvoyé dans chaque réponse de l'API) :
+
+| Où | Quoi | Durée |
+|---|---|---|
+| `storage/logs/usage-AAAA-MM-JJ.log` | une ligne JSON par appel à l'API (route, statut, durée, compte, magasin, version de l'app, langue) et par événement (vérification WhatsApp/SMS, erreur remontée par l'app) | 30 jours |
+| `storage/logs/laravel-AAAA-MM-JJ.log` | le détail des erreurs du serveur (pile d'appels), avec `rid`, compte et adresse | 30 jours |
+| /admin > **Erreurs de l'app** | les plantages et erreurs vus sur les téléphones, regroupés (même bug = une ligne), avec la pile, l'écran et les derniers écrans visités | 30 jours |
+
+Jamais de montant, de nom de client, de code secret ni de code de vérification ; les numéros sont masqués (`+23769****456`).
+
+- **Résumé du jour** : `php artisan journal:resume` (ou `--jour=2026-12-01`) : comptes et magasins actifs, routes les
+  plus appelées, erreurs, lenteurs, issue des vérifications WhatsApp, versions de l'app en circulation.
+- **Un commerçant signale un problème** : ouvrez sa fiche dans /admin pour son identifiant, puis
+  `grep '"user":12' storage/logs/usage-2026-12-02.log` pour voir ce qu'il a fait, et /admin > Erreurs de l'app.
+  Une erreur de l'app donne un identifiant de requête : `grep <identifiant> storage/logs/*.log` retrouve la ligne
+  du journal et l'erreur détaillée du serveur.
+- Avec `jq` : `jq -c 'select(.context.status >= 500)' storage/logs/usage-*.log` (erreurs serveur),
+  `jq -r '.context.route' storage/logs/usage-2026-12-02.log | sort | uniq -c | sort -rn` (usage par fonction).
+
+## 11. Points à surveiller
 
 - **Throttle par IP** : 10 requêtes par minute et par IP sur les routes publiques (création, connexion).
   Les réseaux mobiles camerounais partagent souvent une même IP entre beaucoup d'abonnés (CGNAT) :

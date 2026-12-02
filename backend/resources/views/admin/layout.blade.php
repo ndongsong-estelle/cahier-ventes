@@ -10,7 +10,7 @@
 <body class="bg-gray-50 text-gray-900">
 <header class="bg-indigo-900 text-white px-4 py-3 flex items-center justify-between">
     <a href="{{ route('admin.index') }}" class="font-bold">Sellam Now · admin</a>
-    @if (session('admin'))<a href="{{ route('admin.settings') }}" class="ml-4 underline">Réglages</a>@endif
+    @if (session('admin'))<span><a href="{{ route('admin.settings') }}" class="ml-4 underline">Réglages</a> <a href="{{ route('admin.errors') }}" class="ml-4 underline">Erreurs de l'app</a></span>@endif
     @if (session('admin'))
         <form method="post" action="{{ route('admin.logout') }}">@csrf<button class="underline">Se déconnecter</button></form>
     @endif

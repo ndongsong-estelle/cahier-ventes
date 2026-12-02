@@ -1,5 +1,6 @@
 <?php
 
+use Monolog\Formatter\JsonFormatter;
 use Monolog\Handler\NullHandler;
 use Monolog\Handler\StreamHandler;
 use Monolog\Handler\SyslogUdpHandler;
@@ -70,6 +71,17 @@ return [
             'path' => storage_path('logs/laravel.log'),
             'level' => env('LOG_LEVEL', 'debug'),
             'days' => env('LOG_DAILY_DAYS', 14),
+            'replace_placeholders' => true,
+        ],
+
+        // Journal d'utilisation : une ligne JSON par requête API et par événement (vérification, erreurs de l'app).
+        // Jamais de montant, de nom de client ni de code : identifiants, routes, statuts et durées seulement.
+        'usage' => [
+            'driver' => 'daily',
+            'path' => storage_path('logs/usage.log'),
+            'level' => 'info',
+            'days' => env('LOG_USAGE_DAYS', 30),
+            'formatter' => JsonFormatter::class,
             'replace_placeholders' => true,
         ],
 

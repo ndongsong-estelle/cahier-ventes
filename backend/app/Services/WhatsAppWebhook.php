@@ -3,6 +3,7 @@
 namespace App\Services;
 
 use App\Models\OtpVerification;
+use App\Support\Usage;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Str;
@@ -78,6 +79,8 @@ class WhatsAppWebhook
         });
 
         if ($outcome) {
+            // no_request revient souvent quand le WhatsApp de l'utilisateur est sur un autre numéro que celui saisi.
+            Usage::event('otp.whatsapp.message', ['outcome' => $outcome, 'phone' => Usage::maskPhone($from)], $outcome === WhatsAppReplier::VERIFIED ? 'info' : 'notice');
             // Après la réponse HTTP : Meta attend un 200 rapide, l'envoi ne doit pas le retarder.
             defer(fn () => $this->replier->reply($from, $outcome, $id));
         }

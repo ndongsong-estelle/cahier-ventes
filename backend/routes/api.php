@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\Auth\AuthController;
 use App\Http\Controllers\Auth\VerificationController;
+use App\Http\Controllers\ClientErrorController;
 use App\Http\Controllers\CustomerController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\ExportController;
@@ -20,6 +21,7 @@ Route::get('auth/config', [VerificationController::class, 'config']);
 Route::get('auth/whatsapp/status/{id}', [VerificationController::class, 'whatsappStatus'])->middleware('throttle:otp-poll');
 Route::get('webhook/whatsapp', [VerificationController::class, 'webhookVerify']);
 Route::post('webhook/whatsapp', [VerificationController::class, 'webhook']);
+Route::post('client-errors', [ClientErrorController::class, 'store'])->middleware('throttle:client-errors');
 
 Route::middleware('throttle:public')->group(function () {
     Route::post('auth/check', [AuthController::class, 'check']);

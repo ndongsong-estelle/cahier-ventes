@@ -2,9 +2,11 @@
 
 namespace App\Services;
 
+use App\Support\Usage;
 use App\Support\VerificationConfig;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Str;
 use Throwable;
 
 /**
@@ -44,6 +46,8 @@ class WhatsAppReplier
         $token = config('otp.whatsapp.access_token');
         $phoneNumberId = config('otp.whatsapp.phone_number_id');
         if (config('otp.otp_driver') !== 'meta' || ! $token || ! $phoneNumberId) {
+            Usage::event('otp.whatsapp.reply_skipped', ['reason' => 'not_configured'], 'notice');
+
             return;
         }
 
@@ -59,7 +63,10 @@ class WhatsAppReplier
                     'context' => $replyTo ? ['message_id' => $replyTo] : null,
                 ]))
                 ->throw();
+            Usage::event('otp.whatsapp.reply_sent', ['outcome' => $outcome]);
         } catch (Throwable $e) {
+            // 401 : jeton expiré ou sans autorisation ; 400 : numéro hors fenêtre de 24 h ou mal formé.
+            Usage::event('otp.whatsapp.reply_failed', ['outcome' => $outcome, 'error' => Str::limit($e->getMessage(), 200)], 'error');
             report($e);
         }
     }
