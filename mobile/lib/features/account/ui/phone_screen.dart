@@ -11,6 +11,7 @@ import '../../../core/theme/brand.dart';
 import '../account_flow.dart';
 import 'support.dart';
 import 'widgets.dart';
+import '../../../l10n/language_menu.dart';
 import '../../../l10n/strings.dart';
 import '../../../l10n/s_account.dart';
 import '../../../l10n/s_common.dart';
@@ -94,6 +95,8 @@ class _PhoneScreenState extends ConsumerState<PhoneScreen> {
         child: ListView(
           padding: const EdgeInsets.all(24),
           children: [
+            // Langue choisie avant même de se connecter (commerçants anglophones).
+            const Align(alignment: Alignment.centerRight, child: LanguageMenu(compact: true)),
             if (notice != null) Notice(notice, color: AppColors.violet),
             const SizedBox(height: 32),
             const Center(

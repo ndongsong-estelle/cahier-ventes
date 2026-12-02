@@ -13,6 +13,7 @@ import '../account/account_flow.dart' show messageFor;
 import '../account/ui/support.dart';
 import '../account/ui/widgets.dart';
 import '../store/store_api.dart';
+import '../../l10n/language_menu.dart';
 import '../../l10n/strings.dart';
 import '../../l10n/s_account.dart';
 import '../../l10n/s_common.dart';
@@ -163,6 +164,13 @@ class MoreScreen extends ConsumerWidget {
           ),
           if (s.hasPin)
             tile(Icons.pin_outlined, changePinLabel, () => _changePin(context, ref)),
+          Card(
+            child: ListTile(
+              leading: const Icon(Icons.language, color: AppColors.violet),
+              title: Text(context.s.language),
+              trailing: const LanguageMenu(),
+            ),
+          ),
           tile(
             Icons.privacy_tip_outlined,
             context.s.privacy,
