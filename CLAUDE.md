@@ -30,4 +30,6 @@ docs/archive-v4/ = ancienne spécification, à ne pas suivre (lecture seulement 
 - Ventes, paiements, mouvements de stock : jamais supprimés ni écrasés ; annulation et remboursement = opérations inverses.
 - Stock : track_stock=false et stock_quantity=NULL (non suivi) ≠ track_stock=true et stock_quantity=0 (rupture).
 - Identifiants UUID générés par l'app pour articles, clients, ventes, paiements (idempotence des envois).
-- Interface en français, vouvoiement, couleurs et polices de 02-branding.md uniquement.
+- Interface en français (par défaut) et en anglais, vouvoiement en français, vocabulaire du commerce en anglais
+  (shop, product, stock, sale, discount, cost price, profit, customer credit, collected, receipt) ; aucun texte en dur hors
+  des fichiers de traduction ; couleurs et polices de 02-branding.md uniquement.

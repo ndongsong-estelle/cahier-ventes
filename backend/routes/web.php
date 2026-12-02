@@ -1,11 +1,14 @@
 <?php
 
 use App\Http\Controllers\Admin\AdminController;
+use App\Http\Controllers\SiteController;
 use App\Http\Middleware\AdminOnly;
 use Illuminate\Support\Facades\Route;
 
-Route::view('/', 'site')->name('home');
-Route::view('/confidentialite', 'confidentialite')->name('privacy');
+Route::get('/', [SiteController::class, 'home'])->name('home');
+Route::get('/confidentialite', [SiteController::class, 'privacy'])->name('privacy');
+Route::get('/en', [SiteController::class, 'home'])->defaults('locale', 'en')->name('home.en');
+Route::get('/en/privacy', [SiteController::class, 'privacy'])->defaults('locale', 'en')->name('privacy.en');
 
 Route::prefix('admin')->name('admin.')->group(function () {
     Route::get('login', [AdminController::class, 'loginForm'])->name('login');

@@ -1,59 +1,66 @@
 {{-- À faire relire : conformité à la loi camerounaise sur la protection des données personnelles. --}}
+@php($support = config('pilote.support_whatsapp'))
 <!doctype html>
-<html lang="fr">
+<html lang="{{ app()->getLocale() }}">
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>Confidentialité · Sellam Now</title>
-    <script src="https://cdn.tailwindcss.com"></script>
+    <title>{{ __('privacy.title') }}</title>
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+    <link rel="canonical" href="{{ $alternates[app()->getLocale()] }}">
+    @foreach ($alternates as $code => $url)
+        <link rel="alternate" hreflang="{{ $code }}" href="{{ $url }}">
+    @endforeach
+    <style>
+        @font-face { font-family: "Instrument Sans"; src: url("/fonts/InstrumentSans-400.ttf") format("truetype"); font-weight: 400; font-display: swap; }
+        @font-face { font-family: "Instrument Sans"; src: url("/fonts/InstrumentSans-600.ttf") format("truetype"); font-weight: 600; font-display: swap; }
+        @font-face { font-family: "Bitter"; src: url("/fonts/Bitter-600.ttf") format("truetype"); font-weight: 600; font-display: swap; }
+        :root { --navy: #0E1A4F; --violet: #4A22B8; --violet-2: #7B5CF0; --text: #2E3354; --muted: #646985; --line: #E6E4EF; --tint: #F7F5FF; --r-ctl: 8px; }
+        body { margin: 0; font-family: "Instrument Sans", system-ui, sans-serif; font-size: 18px; line-height: 1.6; color: var(--text); background: #fff; }
+        header { border-bottom: 1px solid var(--line); }
+        header .in, main { max-width: 42rem; margin: 0 auto; padding: 0 20px; }
+        header .in { display: flex; justify-content: space-between; align-items: center; height: 64px; }
+        header a.back { color: var(--violet); text-decoration: none; font-weight: 600; }
+        main { padding-top: 24px; padding-bottom: 48px; }
+        h1, h2 { font-family: "Bitter", Georgia, serif; font-weight: 600; color: var(--navy); line-height: 1.25; }
+        h1 { font-size: 28px; margin: 0 0 6px; }
+        h2 { font-size: 20px; margin: 28px 0 6px; }
+        .muted { color: var(--muted); font-size: 16px; margin: 0; }
+        ul { padding-left: 24px; margin: 0; }
+        p { margin: 0; }
+    </style>
+    @include('partials.lang-style')
 </head>
-<body class="bg-white text-[#2E3354]">
-<main class="max-w-2xl mx-auto p-5 text-lg leading-relaxed space-y-5">
-    <h1 class="text-2xl font-bold text-[#0E1A4F]">Sellam Now : vos informations</h1>
-    <p class="text-base text-[#646985]">Sellam Now est une application éditée par Ladons.</p>
+<body>
+<header>
+    <div class="in">
+        <a class="back" href="{{ $homeUrl }}">← {{ __('privacy.back') }}</a>
+        @include('partials.lang-switch')
+    </div>
+</header>
+<main>
+    <h1>{{ __('privacy.heading') }}</h1>
+    <p class="muted">{{ __('privacy.publisher') }}</p>
 
-    <section>
-        <h2 class="font-bold text-[#0E1A4F]">Ce que nous gardons</h2>
-        <ul class="list-disc pl-6">
-            <li>Votre numéro de téléphone (et votre nom si vous l'indiquez), et ceux des personnes de votre équipe.</li>
-            <li>Les informations de votre magasin : nom, téléphone, adresse, ville, logo.</li>
-            <li>Vos articles (prix, stock, prix d'achat si vous le notez) et leurs photos.</li>
-            <li>Vos ventes, paiements et remboursements, et les noms et numéros des clients que vous enregistrez.</li>
-            <li>Le téléphone utilisé pour vous connecter (modèle, version d'Android et de l'app).</li>
-        </ul>
-    </section>
-
-    <section>
-        <h2 class="font-bold text-[#0E1A4F]">Pourquoi</h2>
-        <p>Pour que l'app fonctionne : calculer vos totaux, vos dettes et votre stock, préparer vos reçus, partager le travail
-            avec votre équipe et retrouver tout votre magasin si vous changez de téléphone.</p>
-    </section>
-
-    <section>
-        <h2 class="font-bold text-[#0E1A4F]">Qui y a accès</h2>
-        <p>Les personnes de votre magasin, selon le rôle que vous leur donnez. Chez Ladons, le tableau de suivi ne montre que des
-            nombres (combien de ventes, d'articles, de clients), jamais vos montants, vos clients ni vos articles.
-            Les photos et logos ne sont jamais publics. Rien n'est vendu ni donné à d'autres.</p>
-    </section>
-
-    <section>
-        <h2 class="font-bold text-[#0E1A4F]">Vérification de votre numéro</h2>
-        <p>Selon les réglages, votre numéro est vérifié par un message WhatsApp que vous envoyez vous-même, ou par un code reçu par SMS.
-            Les codes sont gardés sous une forme illisible et ne servent qu'une fois.</p>
-    </section>
-
-    <section>
-        <h2 class="font-bold text-[#0E1A4F]">Combien de temps</h2>
-        <p>Tant que votre compte existe. Les ventes et paiements ne sont jamais modifiés : une annulation ou un remboursement
-            s'ajoute à l'historique.</p>
-    </section>
-
-    <section>
-        <h2 class="font-bold text-[#0E1A4F]">Supprimer votre compte</h2>
-        <p>Dans l'app : Plus, puis « Supprimer mon compte ». Votre compte et vos connexions sont effacés. Si vous étiez seul dans
-            votre magasin, le magasin et toutes ses informations sont effacés aussi ; sinon le magasin reste à votre équipe.
-            Vous pouvez aussi nous écrire sur WhatsApp @if (config('pilote.support_whatsapp'))au {{ config('pilote.support_whatsapp') }}@endif.</p>
-    </section>
+    @foreach (__('privacy.sections') as [$title, $text, $items])
+        <section>
+            <h2>{{ $title }}</h2>
+            @if ($text)
+                <p>{{ $text }}
+                    @if ($loop->last)
+                        {{ __('privacy.contact') }}@if ($support) {{ __('privacy.contact_at', ['number' => $support]) }}@endif.
+                    @endif
+                </p>
+            @endif
+            @if ($items)
+                <ul>
+                    @foreach ($items as $item)
+                        <li>{{ $item }}</li>
+                    @endforeach
+                </ul>
+            @endif
+        </section>
+    @endforeach
 </main>
 </body>
 </html>
