@@ -4,9 +4,11 @@ use App\Models\OtpVerification;
 use App\Models\Setting;
 use App\Models\Store;
 use App\Models\User;
+use App\Services\WhatsAppReplier;
 use App\Services\WhatsAppWebhook;
 use App\Sms\SmsSender;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Schema;
 
 beforeEach(function () {
@@ -228,4 +230,70 @@ it('table settings absente : /auth/config répond avec les valeurs du .env', fun
     Cache::flush();
     config(['otp.whatsapp_enabled' => false, 'otp.sms_enabled' => true]);
     $this->getJson('/api/auth/config')->assertOk()->assertJson(['mode' => 'sms']);
+});
+
+/** Pilote Meta avec réponse automatique configurée ; renvoie les messages envoyés par l'API Cloud. */
+function metaReplies(): void
+{
+    config([
+        'otp.otp_driver' => 'meta',
+        'otp.whatsapp.access_token' => 'jeton-meta',
+        'otp.whatsapp.phone_number_id' => '1234567890',
+    ]);
+    Http::fake(['graph.facebook.com/*' => Http::response(['messages' => [['id' => 'wamid.reponse']]])]);
+}
+
+it('WhatsApp : réponse « numéro vérifié » envoyée une seule fois, en réponse au message', function () {
+    channels(true, false);
+    [$id, $code] = whatsappInit($this);
+    metaReplies();
+    $payload = WhatsAppWebhook::fakePayload('+237690123456', "SELLAM-$code", 'wamid.utilisateur');
+    metaWebhook($this, $payload)->assertOk();
+    metaWebhook($this, $payload)->assertOk(); // rejoué par Meta
+
+    Http::assertSentCount(1);
+    Http::assertSent(fn ($r) => $r->url() === 'https://graph.facebook.com/v23.0/1234567890/messages'
+        && $r->hasHeader('Authorization', 'Bearer jeton-meta')
+        && $r['to'] === '237690123456'
+        && $r['context']['message_id'] === 'wamid.utilisateur'
+        && $r['text']['body'] === WhatsAppReplier::text(WhatsAppReplier::VERIFIED));
+    $this->getJson("/api/auth/whatsapp/status/$id")->assertJson(['status' => 'verified']);
+});
+
+it('WhatsApp : mauvais code ou autre numéro → réponse qui explique quoi faire', function () {
+    channels(true, false);
+    [$id, $code] = whatsappInit($this);
+    metaReplies();
+    $wrong = $code === '000000' ? '000001' : '000000';
+    metaWebhook($this, WhatsAppWebhook::fakePayload('+237690123456', "SELLAM-$wrong"));
+    metaWebhook($this, WhatsAppWebhook::fakePayload('+237699999999', "SELLAM-$code"));
+
+    $bodies = Http::recorded()->map(fn ($pair) => $pair[0]['text']['body'])->all();
+    expect($bodies)->toBe([
+        WhatsAppReplier::text(WhatsAppReplier::WRONG_CODE),
+        WhatsAppReplier::text(WhatsAppReplier::NO_REQUEST),
+    ]);
+    $this->getJson("/api/auth/whatsapp/status/$id")->assertJson(['status' => 'pending']);
+});
+
+it('WhatsApp : message sans code ignoré, panne de Meta sans effet sur la vérification', function () {
+    channels(true, false);
+    [$id, $code] = whatsappInit($this);
+    metaReplies();
+    metaWebhook($this, WhatsAppWebhook::fakePayload('+237690123456', 'Bonjour'))->assertOk();
+    Http::assertNothingSent();
+
+    Http::fake(['graph.facebook.com/*' => Http::response(['error' => ['message' => 'down']], 500)]);
+    metaWebhook($this, WhatsAppWebhook::fakePayload('+237690123456', "SELLAM-$code"))->assertOk();
+    $this->getJson("/api/auth/whatsapp/status/$id")->assertJson(['status' => 'verified']);
+});
+
+it('WhatsApp : sans jeton d’accès, la vérification marche sans réponse', function () {
+    channels(true, false);
+    [$id, $code] = whatsappInit($this);
+    config(['otp.otp_driver' => 'meta', 'otp.whatsapp.access_token' => null]);
+    Http::fake();
+    metaWebhook($this, WhatsAppWebhook::fakePayload('+237690123456', "SELLAM-$code"))->assertOk();
+    Http::assertNothingSent();
+    $this->getJson("/api/auth/whatsapp/status/$id")->assertJson(['status' => 'verified']);
 });

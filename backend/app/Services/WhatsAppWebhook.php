@@ -10,6 +10,8 @@ use Illuminate\Support\Str;
 /** Messages WhatsApp reçus de Meta : "SELLAM-123456" envoyé depuis le numéro à vérifier. */
 class WhatsAppWebhook
 {
+    public function __construct(private WhatsAppReplier $replier) {}
+
     public function signatureIsValid(string $body, string $header): bool
     {
         $secret = config('otp.whatsapp.app_secret');
@@ -36,14 +38,15 @@ class WhatsAppWebhook
         $id = (string) ($message['id'] ?? '');
         $from = '+'.preg_replace('/\D+/', '', (string) ($message['from'] ?? ''));
         $text = strtoupper(trim((string) ($message['text']['body'] ?? '')));
+        // Les autres messages (bonjour, photo...) sont ignorés : pas de réponse automatique hors vérification.
         if ($id === '' || ! preg_match('/SELLAM-(\d{'.config('otp.length').'})/', $text, $m)) {
             return;
         }
 
-        DB::transaction(function () use ($id, $from, $m) {
-            // Idempotence : un message rejoué par Meta n'est traité qu'une fois.
+        $outcome = DB::transaction(function () use ($id, $from, $m) {
+            // Idempotence : un message rejoué par Meta n'est traité qu'une fois (et ne reçoit qu'une réponse).
             if (DB::table('whatsapp_messages')->insertOrIgnore(['message_id' => $id, 'from' => $from, 'created_at' => now()]) === 0) {
-                return;
+                return null;
             }
 
             $verification = OtpVerification::where('channel', 'whatsapp')
@@ -54,22 +57,30 @@ class WhatsAppWebhook
                 ->lockForUpdate()
                 ->first();
             if (! $verification) {
-                return;
+                return WhatsAppReplier::NO_REQUEST;
             }
             $verification->increment('attempts');
             if ($verification->attempts > config('otp.max_attempts')) {
                 $verification->update(['status' => OtpVerification::EXPIRED]);
 
-                return;
+                return WhatsAppReplier::TOO_MANY;
             }
-            if (Hash::check($m[1], $verification->code_hash)) {
-                $verification->update([
-                    'status' => OtpVerification::VERIFIED,
-                    'verified_at' => now(),
-                    'wa_message_id' => $id,
-                ]);
+            if (! Hash::check($m[1], $verification->code_hash)) {
+                return WhatsAppReplier::WRONG_CODE;
             }
+            $verification->update([
+                'status' => OtpVerification::VERIFIED,
+                'verified_at' => now(),
+                'wa_message_id' => $id,
+            ]);
+
+            return WhatsAppReplier::VERIFIED;
         });
+
+        if ($outcome) {
+            // Après la réponse HTTP : Meta attend un 200 rapide, l'envoi ne doit pas le retarder.
+            defer(fn () => $this->replier->reply($from, $outcome, $id));
+        }
     }
 
     /** Charge utile au format Meta, pour le pilote log et les tests. */

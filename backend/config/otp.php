@@ -16,6 +16,10 @@ return [
         'business_number' => env('WHATSAPP_BUSINESS_NUMBER', '237600000000'),
         'app_secret' => env('WHATSAPP_APP_SECRET'),
         'verify_token' => env('WHATSAPP_VERIFY_TOKEN'),
+        // Réponse automatique à l'utilisateur (facultative : sans ces deux valeurs, la vérification marche sans réponse).
+        'access_token' => env('WHATSAPP_ACCESS_TOKEN'),
+        'phone_number_id' => env('WHATSAPP_PHONE_NUMBER_ID'),
+        'graph_version' => env('WHATSAPP_GRAPH_VERSION', 'v23.0'),
         'poll_seconds' => 2,
     ],
 

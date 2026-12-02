@@ -1,0 +1,66 @@
+<?php
+
+namespace App\Services;
+
+use App\Support\VerificationConfig;
+use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Log;
+use Throwable;
+
+/**
+ * Réponse WhatsApp à l'utilisateur après son message "SELLAM-123456" (API Cloud de Meta).
+ * Gratuite : elle part dans les 24 h qui suivent un message de l'utilisateur (conversation de service).
+ */
+class WhatsAppReplier
+{
+    public const VERIFIED = 'verified';
+
+    public const WRONG_CODE = 'wrong_code';
+
+    public const NO_REQUEST = 'no_request';
+
+    public const TOO_MANY = 'too_many';
+
+    public static function text(string $outcome): string
+    {
+        return match ($outcome) {
+            self::VERIFIED => "C'est bon, votre numéro est vérifié. Retournez dans Sellam Now : la connexion se fait toute seule.",
+            self::WRONG_CODE => 'Ce code ne correspond pas. Retournez dans Sellam Now, touchez « Recommencer » et envoyez le message sans le modifier.',
+            self::TOO_MANY => "Trop d'essais. Retournez dans Sellam Now et touchez « Recommencer ».",
+            default => "Nous n'avons pas de demande en cours pour ce numéro WhatsApp. Dans Sellam Now, saisissez le numéro de ce WhatsApp, puis recommencez.",
+        };
+    }
+
+    /** Envoie la réponse ; une panne de Meta ne doit jamais faire échouer le webhook. */
+    public function reply(string $to, string $outcome, ?string $replyTo = null): void
+    {
+        $text = self::text($outcome);
+        if (VerificationConfig::logDriver()) {
+            Log::info("[WhatsApp] réponse à $to : $text");
+
+            return;
+        }
+
+        $token = config('otp.whatsapp.access_token');
+        $phoneNumberId = config('otp.whatsapp.phone_number_id');
+        if (config('otp.otp_driver') !== 'meta' || ! $token || ! $phoneNumberId) {
+            return;
+        }
+
+        try {
+            Http::withToken($token)
+                ->timeout(10)
+                ->post('https://graph.facebook.com/'.config('otp.whatsapp.graph_version')."/$phoneNumberId/messages", array_filter([
+                    'messaging_product' => 'whatsapp',
+                    'recipient_type' => 'individual',
+                    'to' => ltrim($to, '+'),
+                    'type' => 'text',
+                    'text' => ['body' => $text],
+                    'context' => $replyTo ? ['message_id' => $replyTo] : null,
+                ]))
+                ->throw();
+        } catch (Throwable $e) {
+            report($e);
+        }
+    }
+}

@@ -46,6 +46,8 @@ Toutes les données des magasins (articles, ventes, clients, photos) vivent sur 
     WHATSAPP_BUSINESS_NUMBER=2376XXXXXXXX   # numéro WhatsApp Business qui reçoit les messages SELLAM-123456
     WHATSAPP_APP_SECRET=            # "App secret" de l'app Meta (signature X-Hub-Signature-256)
     WHATSAPP_VERIFY_TOKEN=          # jeton libre, recopié dans la configuration du webhook Meta
+    WHATSAPP_ACCESS_TOKEN=          # jeton permanent d'un utilisateur système (réponse « numéro vérifié »)
+    WHATSAPP_PHONE_NUMBER_ID=       # « Phone number ID » du numéro dans WhatsApp > Configuration de l'API
     SMS_DRIVER=log                  # smsto quand le compte SMS est prêt (§ 9)
     SMSTO_API_KEY=
     SMSTO_SENDER_ID=SellamNow
@@ -119,13 +121,41 @@ Gardez 14 jours. Testez une restauration une fois avant le pilote. Sauvegardez a
 Rien à changer dans l'app : elle lit `GET /api/auth/config` au lancement.
 
 **WhatsApp (message envoyé par l'utilisateur)**
-1. Créez une app sur developers.facebook.com, produit **WhatsApp**, avec votre numéro WhatsApp Business.
-2. Webhook : URL `https://sellam.ladons.app/api/webhook/whatsapp`, jeton de vérification = `WHATSAPP_VERIFY_TOKEN`,
-   abonnez le champ **messages**. Meta appelle d'abord l'URL en GET (le serveur renvoie le challenge).
-3. `.env` : `WHATSAPP_BUSINESS_NUMBER`, `WHATSAPP_APP_SECRET`, `OTP_DRIVER=meta`, puis `php artisan config:cache`.
-4. /admin > Réglages : cochez WhatsApp. Testez avec votre numéro : l'app ouvre WhatsApp avec « SELLAM-123456 »,
-   vous l'envoyez, l'app se connecte seule en quelques secondes. Chaque message est signé (refusé sinon) et compté
-   une seule fois même si Meta le renvoie ; la demande expire au bout de 10 minutes.
+
+Principe : l'app ouvre WhatsApp avec « SELLAM-123456 » vers votre numéro Business ; l'utilisateur l'envoie ; Meta
+transmet le message au webhook ; le serveur vérifie l'expéditeur et le code, puis répond sur WhatsApp
+(« C'est bon, votre numéro est vérifié… » ou ce qu'il faut corriger). L'utilisateur n'achète rien : la réponse part
+dans les 24 h qui suivent son message (conversation de service, gratuite chez Meta).
+
+1. **Numéro** : prenez un numéro dédié (une SIM neuve). Un numéro branché sur l'API Cloud ne s'utilise plus dans
+   l'app WhatsApp Business du téléphone : ne prenez donc pas le numéro du support (`SUPPORT_WHATSAPP`).
+2. **Compte Meta** : business.facebook.com > créez le portefeuille « Ladons », puis faites la vérification
+   d'entreprise (Paramètres > Centre de sécurité). Sans elle, la limite est basse et le nom affiché n'est pas validé.
+3. **App** : developers.facebook.com > Créer une app > type « Entreprise » > ajoutez le produit **WhatsApp**.
+   WhatsApp > Configuration de l'API : « Ajouter un numéro de téléphone », nom affiché « Sellam Now », validation du
+   numéro par SMS. Notez le **Phone number ID** → `WHATSAPP_PHONE_NUMBER_ID`.
+4. **Jeton permanent** (le jeton de la page de test expire en 24 h) : business.facebook.com > Paramètres >
+   Utilisateurs système > Ajouter (rôle Admin) > Attribuer des éléments : l'app (contrôle total) et le compte
+   WhatsApp > Générer un jeton, expiration « Jamais », autorisations `whatsapp_business_messaging` et
+   `whatsapp_business_management` → `WHATSAPP_ACCESS_TOKEN`.
+5. **Clé secrète** : developers.facebook.com > l'app > Paramètres > Général > « Clé secrète » → `WHATSAPP_APP_SECRET`
+   (signature de chaque message reçu ; sans elle tout est refusé).
+6. **Webhook** : WhatsApp > Configuration > Webhook > Modifier : URL `https://sellam.ladons.app/api/webhook/whatsapp`,
+   jeton de vérification = la valeur choisie pour `WHATSAPP_VERIFY_TOKEN` (texte libre, long). Le `.env` doit être
+   en place **avant** de cliquer « Vérifier et enregistrer » (Meta appelle l'URL en GET). Puis « Gérer » > abonnez le
+   champ **messages**. Le site doit être en HTTPS avec un certificat valide.
+7. **App en mode « Live »** : en haut de developers.facebook.com, passez l'app de « Développement » à « Live »
+   (il faut l'URL de la politique de confidentialité : `https://sellam.ladons.app/confidentialite`). En mode
+   Développement, Meta n'envoie au webhook que les messages des numéros de test.
+8. **`.env`** : `OTP_DRIVER=meta`, `WHATSAPP_BUSINESS_NUMBER=2376XXXXXXXX` (sans +), `WHATSAPP_APP_SECRET`,
+   `WHATSAPP_VERIFY_TOKEN`, `WHATSAPP_ACCESS_TOKEN`, `WHATSAPP_PHONE_NUMBER_ID`, puis `php artisan config:cache`.
+   Sans les deux derniers, la vérification marche quand même, mais sans réponse sur WhatsApp.
+9. **/admin > Réglages** : cochez WhatsApp. Testez avec votre téléphone : envoyez le message, vous recevez
+   « C'est bon… » et l'app se connecte seule en quelques secondes.
+
+En cas de souci : `storage/logs/laravel.log` (signature refusée → mauvaise clé secrète ; erreur 401 de
+graph.facebook.com → jeton expiré ou sans autorisation ; aucun appel → champ « messages » non abonné ou app pas
+« Live »). Chaque message est compté une seule fois même si Meta le renvoie ; la demande expire au bout de 10 minutes.
 
 **SMS (code reçu)**
 1. Compte chez le fournisseur (module actuel : sms.to), clé d'API, nom d'expéditeur validé.
