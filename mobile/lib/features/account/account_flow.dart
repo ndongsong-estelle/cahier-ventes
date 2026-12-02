@@ -77,6 +77,8 @@ String messageFor(ApiException e) {
       S.current.noPin,
     'channel_disabled' ||
     'verification_required' => S.current.flowChanged,
-    _ => e.message ?? S.current.genericError,
+    // Message du serveur seulement s'il porte un code métier (phrase écrite et traduite par Sellam) ;
+    // jamais un message brut de Laravel (« No query results… », validation en anglais).
+    _ => (e.code != null ? e.message : null) ?? S.current.genericError,
   };
 }

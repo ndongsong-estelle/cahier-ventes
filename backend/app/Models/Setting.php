@@ -17,18 +17,38 @@ class Setting extends Model
 
     protected $fillable = ['key', 'value'];
 
+    /** Table absente déjà signalée par ce processus (une seule trace, pas une par lecture). */
+    private static bool $missingReported = false;
+
     public static function get(string $key, mixed $default = null): mixed
     {
         try {
             $value = Cache::remember("setting:$key", 60, fn () => static::find($key)?->value ?? '__none__');
         } catch (QueryException $e) {
-            // Table absente (migrations pas encore lancées) : on garde les valeurs du .env et on le signale.
-            report($e);
+            // Seul cas toléré : table absente (migrations pas encore lancées) -> valeurs du .env.
+            // Toute autre erreur (connexion perdue, délai...) remonte : un raté passager de la base ne doit
+            // jamais rebasculer sur le .env, qui pourrait couper la vérification du numéro.
+            if (! self::isMissingTable($e)) {
+                throw $e;
+            }
+            if (! self::$missingReported) {
+                self::$missingReported = true;
+                report($e);
+            }
 
             return $default;
         }
 
         return $value === '__none__' ? $default : $value;
+    }
+
+    /** MySQL : SQLSTATE 42S02 ; SQLite : « no such table » ; PostgreSQL : 42P01. */
+    private static function isMissingTable(QueryException $e): bool
+    {
+        $state = (string) ($e->errorInfo[0] ?? $e->getCode());
+
+        return in_array($state, ['42S02', '42P01'], true)
+            || str_contains(strtolower($e->getMessage()), 'no such table');
     }
 
     public static function put(string $key, mixed $value): void

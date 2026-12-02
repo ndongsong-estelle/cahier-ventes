@@ -232,6 +232,18 @@ it('table settings absente : /auth/config répond avec les valeurs du .env', fun
     $this->getJson('/api/auth/config')->assertOk()->assertJson(['mode' => 'sms']);
 });
 
+it('autre erreur de la base : jamais de bascule sur le .env, donc jamais de compte sans vérification', function () {
+    channels(false, true); // l'admin a activé le SMS…
+    config(['otp.whatsapp_enabled' => false, 'otp.sms_enabled' => false]); // …le .env a tout coupé
+    Cache::flush();
+    // Panne qui n'est pas « table absente » : la colonne lue n'existe plus.
+    Schema::table('settings', fn ($t) => $t->renameColumn('key', 'cle'));
+
+    $this->postJson('/api/auth/register', ['phone' => '690123456', 'pin' => '4826', 'device' => device()])
+        ->assertServerError();
+    expect(User::count())->toBe(0);
+});
+
 /** Pilote Meta avec réponse automatique configurée ; renvoie les messages envoyés par l'API Cloud. */
 function metaReplies(): void
 {
