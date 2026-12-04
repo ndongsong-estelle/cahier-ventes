@@ -78,16 +78,24 @@ class SaleController extends Controller
             return ApiError::make('subscription_expired', 'Votre abonnement a expiré : les nouvelles ventes sont bloquées. Contactez Ladons pour le renouveler.', 403);
         }
 
-        $sale = SaleService::create(CurrentStore::get(), $request->user()->id, $data);
+        $store = CurrentStore::get();
+        if ($store->saleNeedsVerification(isset($data['sold_at']) ? Carbon::parse($data['sold_at']) : null)) {
+            return ApiError::make('phone_unverified', 'Vérifiez le numéro du propriétaire sur WhatsApp pour continuer à vendre.', 403);
+        }
+
+        $sale = SaleService::create($store, $request->user()->id, $data);
         if ($sale instanceof JsonResponse) {
             return $sale;
         }
+        $store->notePhoneCheck();
         $received = (int) ($data['payment']['amount'] ?? 0);
 
         return response()->json([
             'sale' => $sale->fresh()->toApi(),
             // Monnaie à rendre quand le client donne plus que le total.
             'change' => max(0, $received - $sale->net),
+            // L'app sait tout de suite s'il faut relancer ou bloquer, sans attendre /me.
+            'phone_check' => $store->phoneCheck(),
         ], 201);
     }
 

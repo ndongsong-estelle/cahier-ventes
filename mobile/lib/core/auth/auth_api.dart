@@ -55,6 +55,59 @@ class AccountUser {
   final bool hasPin;
 }
 
+/// Vérification différée du numéro du propriétaire (mode sans vérification) :
+/// verified | ok | remind (bandeau) | blocked (nouvelles ventes en attente de vérification).
+class VerificationGate {
+  const VerificationGate({
+    this.status = 'verified',
+    this.salesCount,
+    this.remindAfter = 30,
+    this.blockAfter = 50,
+  });
+
+  /// Absent (ancien serveur) : considéré comme vérifié, pour ne jamais bloquer à tort.
+  factory VerificationGate.fromJson(Object? json) {
+    if (json is! Map) return const VerificationGate();
+    return VerificationGate(
+      status: (json['status'] as String?) ?? 'verified',
+      salesCount: (json['sales_count'] as num?)?.toInt(),
+      remindAfter: (json['remind_after'] as num?)?.toInt() ?? 30,
+      blockAfter: (json['block_after'] as num?)?.toInt() ?? 50,
+    );
+  }
+
+  final String status;
+  final int? salesCount;
+  final int remindAfter;
+  final int blockAfter;
+
+  bool get verified => status == 'verified';
+  bool get remind => status == 'remind';
+  bool get blocked => status == 'blocked';
+
+  /// Ventes encore possibles avant la mise en attente.
+  int get salesLeft => (blockAfter - (salesCount ?? 0)).clamp(0, blockAfter);
+
+  /// Vente gardée hors ligne : on compte localement pour bloquer à temps, même sans réseau.
+  VerificationGate afterOfflineSale() {
+    if (verified) return this;
+    final n = (salesCount ?? 0) + 1;
+    return VerificationGate(
+      status: n >= blockAfter ? 'blocked' : (n >= remindAfter ? 'remind' : 'ok'),
+      salesCount: n,
+      remindAfter: remindAfter,
+      blockAfter: blockAfter,
+    );
+  }
+
+  Map<String, Object?> toJson() => {
+    'status': status,
+    'sales_count': salesCount,
+    'remind_after': remindAfter,
+    'block_after': blockAfter,
+  };
+}
+
 class StoreInfo {
   const StoreInfo({
     required this.id,
@@ -68,9 +121,11 @@ class StoreInfo {
     this.maxMembers = 3,
     this.subscription = 'trial',
     this.salesBlocked = false,
+    this.phoneCheck = const VerificationGate(),
   });
 
   factory StoreInfo.fromJson(Map<String, dynamic> j) => StoreInfo(
+    phoneCheck: VerificationGate.fromJson(j['phone_check']),
     subscription: ((j['subscription'] as Map?)?['status'] as String?) ?? 'trial',
     salesBlocked: (j['subscription'] as Map?)?['sales_blocked'] == true,
     id: '${j['id']}',
@@ -97,6 +152,7 @@ class StoreInfo {
   /// trial | active | expired
   final String subscription;
   final bool salesBlocked;
+  final VerificationGate phoneCheck;
 }
 
 /// Réponse de /me et de chaque connexion.

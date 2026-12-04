@@ -55,6 +55,7 @@
 | Site bilingue | `/`, `/confidentialite` en français ; `/en`, `/en/privacy` en anglais ; menu déroulant de langue ; hreflang | SiteTest (clés identiques FR/EN, liens croisés) |
 | Logs | Journal d'utilisation JSON (requêtes, vérifications), erreurs de l'app dans /admin > Erreurs de l'app, `php artisan journal:resume` ; DEPLOY.md § 10 | LoggingTest, error_reporter_test |
 | App bilingue | Classe S (FR/EN côte à côte), menu de langue (premier écran et Plus), dates et montants selon la langue, en-tête X-App-Locale | l10n/language_test (traductions complètes, aucun texte en dur, petit écran) |
+| Vérification différée | Inscription sans vérification ; relance à 30 ventes, nouvelles ventes en attente à 50 ; message WhatsApp « Valider mon compte » vers l'aide ; « Numéros à vérifier » dans /admin | PhoneCheckTest, verify_number_test |
 | Serveur bilingue | Messages d'erreur, reçu PDF, exports, SMS, nom du magasin créé, dans la langue de l'app (lang/en.json) | LocaleTest |
 
 ## Ce qui reste à faire pour Estha
@@ -68,7 +69,7 @@
 8. **Abonnements** : renseigner formule et échéance de chaque magasin dans /admin (essai de 30 jours à la création).
 9. **À décider** (choix faits par défaut, voir 03-decisions.md « Prises en autonomie ») : vendeur autorisé à créer un article et un client pendant une vente ; gérant sans marge ; remise répartie au prorata pour la marge ; montant reçu supérieur = monnaie rendue.
 10. **Nettoyage plus tard** : tables Drift v4 et dépendances Flutter inutilisées (notifications, sélecteur de fichiers) à retirer quand Flutter tournera chez vous (`dart run build_runner build` puis `flutter pub get`).
-11. **WhatsApp en production** : suivre DEPLOY.md § 9 pas à pas (numéro dédié, vérification d'entreprise Meta, jeton permanent `WHATSAPP_ACCESS_TOKEN`, `WHATSAPP_PHONE_NUMBER_ID`, app en mode « Live »).
+11. **Vérification des numéros** : laisser WhatsApp et SMS décochés dans /admin ; renseigner `SUPPORT_WHATSAPP` ; valider chaque jour les messages « Valider mon compte » dans /admin > Numéros à vérifier (DEPLOY.md § 9). L'API WhatsApp automatique reste prête pour plus tard.
 12. **Anglais** : faire relire les textes anglais par un anglophone camerounais (`mobile/lib/l10n/s_*.dart`, `backend/lang/en/*.php`, `backend/lang/en.json`).
 
 ## Dernière session

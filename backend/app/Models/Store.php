@@ -25,7 +25,7 @@ class Store extends Model
 
     protected function casts(): array
     {
-        return ['plan_expires_at' => 'datetime', 'max_members' => 'integer', 'receipt_seq' => 'integer'];
+        return ['plan_expires_at' => 'datetime', 'max_members' => 'integer', 'receipt_seq' => 'integer', 'phone_check_blocked_at' => 'datetime'];
     }
 
     public function users(): BelongsToMany
@@ -93,6 +93,55 @@ class Store extends Model
         return $grace !== null && $grace->isPast();
     }
 
+    /** Le propriétaire a-t-il un numéro vérifié ? */
+    public function ownerVerified(): bool
+    {
+        return $this->users()->wherePivot('role', self::OWNER)->whereNotNull('phone_verified_at')->exists();
+    }
+
+    /**
+     * Vérification différée du numéro du propriétaire :
+     * verified | ok (sous le seuil) | remind (bandeau) | blocked (nouvelles ventes en attente de vérification).
+     */
+    public function phoneCheck(): array
+    {
+        $verified = $this->ownerVerified();
+        $count = $verified ? null : Sale::withoutGlobalScope('store')->where('store_id', $this->id)->count();
+        $remind = (int) config('pilote.verify_remind_after');
+        $block = (int) config('pilote.verify_block_after');
+
+        return [
+            'status' => match (true) {
+                $verified => 'verified',
+                $count >= $block => 'blocked',
+                $count >= $remind => 'remind',
+                default => 'ok',
+            },
+            'sales_count' => $count,
+            'remind_after' => $remind,
+            'block_after' => $block,
+        ];
+    }
+
+    /** Une vente datée de ce moment doit-elle attendre la vérification du numéro ? */
+    public function saleNeedsVerification(?Carbon $soldAt): bool
+    {
+        if ($this->phone_check_blocked_at === null || $this->ownerVerified()) {
+            return false;
+        }
+
+        // Vente faite avant le blocage (hors ligne, envoyée plus tard) : acceptée.
+        return ($soldAt ?? now())->gt($this->phone_check_blocked_at);
+    }
+
+    /** Après chaque vente : note le moment où le seuil est atteint (une seule fois). */
+    public function notePhoneCheck(): void
+    {
+        if ($this->phone_check_blocked_at === null && $this->phoneCheck()['status'] === 'blocked') {
+            $this->forceFill(['phone_check_blocked_at' => now()])->save();
+        }
+    }
+
     public function toApi(): array
     {
         return [
@@ -111,6 +160,7 @@ class Store extends Model
                 'grace_until' => $this->graceUntil()?->toIso8601String(),
                 'sales_blocked' => $this->salesBlocked(),
             ],
+            'phone_check' => $this->phoneCheck(),
         ];
     }
 }

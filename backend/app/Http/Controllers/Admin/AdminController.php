@@ -8,6 +8,7 @@ use App\Models\Store;
 use App\Models\User;
 use App\Services\AccountDeleter;
 use App\Services\DashboardStats;
+use App\Support\Usage;
 use App\Support\VerificationConfig;
 use App\Support\WeakPin;
 use Illuminate\Http\RedirectResponse;
@@ -129,6 +130,7 @@ class AdminController extends Controller
     public function markVerified(User $user): RedirectResponse
     {
         $user->forceFill(['phone_verified_at' => $user->phone_verified_at ?? now()])->save();
+        Usage::event('auth.verified_manual', ['user' => $user->id]);
 
         return back()->with('status', 'Numéro marqué comme vérifié.');
     }

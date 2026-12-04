@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'dart:io' show Platform;
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -25,6 +27,7 @@ class SessionState {
     this.pendingInvitations = 0,
     this.subscription = 'trial',
     this.salesBlocked = false,
+    this.phoneCheck = const VerificationGate(),
     this.hasPin = false,
     this.notice,
   });
@@ -48,6 +51,9 @@ class SessionState {
   final String subscription;
   final bool salesBlocked;
 
+  /// Vérification différée du numéro du propriétaire (relance puis mise en attente des ventes).
+  final VerificationGate phoneCheck;
+
   /// Le compte a un code secret (mode sans vérification) : « Changer mon code secret » s'affiche.
   final bool hasPin;
 
@@ -67,6 +73,7 @@ class SessionState {
     String? role,
     List<String>? permissions,
     int? pendingInvitations,
+    VerificationGate? phoneCheck,
   }) => SessionState(
     status,
     shopName: shopName ?? this.shopName,
@@ -78,6 +85,7 @@ class SessionState {
     pendingInvitations: pendingInvitations ?? this.pendingInvitations,
     subscription: subscription,
     salesBlocked: salesBlocked,
+    phoneCheck: phoneCheck ?? this.phoneCheck,
     hasPin: hasPin,
     notice: notice,
   );
@@ -108,6 +116,7 @@ class SessionController extends Notifier<SessionState> {
         phone: await _settings.get(SettingKey.phone),
         role: await _settings.get(SettingKey.role),
         permissions: perms == null || perms.isEmpty ? const [] : perms.split(','),
+        phoneCheck: await _savedPhoneCheck(),
       );
       // Rôle, invitations et code secret à jour dès que le réseau répond.
       Future.microtask(refresh);
@@ -179,6 +188,7 @@ class SessionController extends Notifier<SessionState> {
     pendingInvitations: me.pendingInvitations,
     subscription: me.store?.subscription ?? 'trial',
     salesBlocked: me.store?.salesBlocked ?? false,
+    phoneCheck: me.store?.phoneCheck ?? const VerificationGate(),
     hasPin: me.user.hasPin,
   );
 
@@ -187,6 +197,26 @@ class SessionController extends Notifier<SessionState> {
     await _settings.set(SettingKey.storeId, me.store?.id);
     await _settings.set(SettingKey.role, me.role);
     await _settings.set(SettingKey.permissions, me.permissions.join(','));
+    await _settings.set(phoneCheckKey, jsonEncode((me.store?.phoneCheck ?? const VerificationGate()).toJson()));
+  }
+
+  static const phoneCheckKey = 'phone_check';
+
+  /// Gardé sur le téléphone : la mise en attente tient même après un redémarrage sans réseau.
+  Future<VerificationGate> _savedPhoneCheck() async {
+    final raw = await _settings.get(phoneCheckKey);
+    if (raw == null) return const VerificationGate();
+    try {
+      return VerificationGate.fromJson(jsonDecode(raw));
+    } catch (_) {
+      return const VerificationGate();
+    }
+  }
+
+  /// Après une vente : état renvoyé par le serveur, ou estimé localement si la vente attend le réseau.
+  Future<void> updatePhoneCheck(VerificationGate check) async {
+    if (state.isLoggedIn) state = state.copyWith(phoneCheck: check);
+    await _settings.set(phoneCheckKey, jsonEncode(check.toJson()));
   }
 
   /// Relit /me (rôle changé, invitation reçue, mode changé). Sans réseau : on garde l'état.

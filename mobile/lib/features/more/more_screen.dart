@@ -14,6 +14,8 @@ import '../account/ui/support.dart';
 import '../account/ui/widgets.dart';
 import '../store/store_api.dart';
 import '../../l10n/language_menu.dart';
+import '../../l10n/s_verify.dart';
+import '../home/verify_number.dart';
 import '../../l10n/strings.dart';
 import '../../l10n/s_account.dart';
 import '../../l10n/s_common.dart';
@@ -162,6 +164,14 @@ class MoreScreen extends ConsumerWidget {
               context.s.supportHelp(s.phone ?? ''),
             ),
           ),
+          if (s.isOwner && !s.phoneCheck.verified)
+            tile(
+              Icons.verified_user_outlined,
+              context.s.verifyMyNumberTitle,
+              () => verifyOnWhatsapp(context, ref),
+              subtitle: context.s.verifyHint,
+              color: AppColors.tint,
+            ),
           if (s.hasPin)
             tile(Icons.pin_outlined, changePinLabel, () => _changePin(context, ref)),
           Card(

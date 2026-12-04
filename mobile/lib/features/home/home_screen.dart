@@ -15,6 +15,7 @@ import '../sales/sale_queue.dart';
 import '../sales/ui/new_sale_screen.dart' show pendingBanner;
 import 'dashboard_api.dart';
 import 'subscription_banner.dart';
+import 'verify_number.dart';
 import '../../l10n/strings.dart';
 import '../../l10n/s_common.dart';
 import '../../l10n/s_home.dart';
@@ -83,6 +84,7 @@ class HomeScreen extends ConsumerWidget {
           padding: const EdgeInsets.all(16),
           children: [
             const SubscriptionBanner(),
+            const VerifyNumberBanner(),
             if (waiting + refused > 0)
               Card(
                 color: refused > 0 ? AppColors.tintCoral : AppColors.tint,

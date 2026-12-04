@@ -11,6 +11,7 @@ import '../../account/ui/widgets.dart';
 import '../../products/product.dart';
 import '../../products/products_api.dart';
 import '../../products/ui/product_picture.dart';
+import '../../home/verify_number.dart';
 import '../cart.dart';
 import '../sale_queue.dart';
 import '../../home/subscription_banner.dart';
@@ -111,6 +112,12 @@ class _NewSaleScreenState extends ConsumerState<NewSaleScreen> {
     final pending = ref.watch(saleQueueProvider);
     final waiting = pending.where((o) => o.kind == 'sale' && !o.refused).length;
     final refused = pending.where((o) => o.refused).length;
+    if (ref.watch(sessionProvider.select((s) => s.phoneCheck.blocked))) {
+      return Scaffold(
+        appBar: AppBar(title: Text(context.s.newSale)),
+        body: const VerifyNumberBlockedPanel(),
+      );
+    }
     return Scaffold(
       appBar: AppBar(title: Text(context.s.newSale)),
       body: Column(

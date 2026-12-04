@@ -4,6 +4,9 @@ import 'package:material_ui/material_ui.dart';
 import 'package:uuid/uuid.dart';
 
 import '../../../core/api/api_client.dart';
+import '../../../core/auth/auth_api.dart' show VerificationGate;
+import '../../../core/auth/session.dart';
+import '../../../l10n/s_verify.dart';
 import '../../../core/format/fcfa.dart';
 import '../../../core/router/router.dart';
 import '../../../core/theme/app_theme.dart';
@@ -116,6 +119,9 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
         setState(() => _error = refusalText(error));
       case Sent(:final response):
         ref.read(cartProvider.notifier).clear();
+        if (response['phone_check'] != null) {
+          ref.read(sessionProvider.notifier).updatePhoneCheck(VerificationGate.fromJson(response['phone_check']));
+        }
         final sale = response['sale'] as Map<String, dynamic>? ?? const {};
         await _done(
           title: context.s.saleRecorded,
@@ -125,6 +131,8 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
         );
       case Queued():
         ref.read(cartProvider.notifier).clear();
+        // Hors ligne : on compte la vente localement pour mettre en attente à temps.
+        ref.read(sessionProvider.notifier).updatePhoneCheck(ref.read(sessionProvider).phoneCheck.afterOfflineSale());
         await _done(title: context.s.saleSaved, message: queuedText);
     }
   }
@@ -250,6 +258,7 @@ String refusalText(ApiException e) => switch (e.code) {
   'unknown_product' => S.current.unknownProduct,
   'discount_too_big' => S.current.discountTooBig,
   'subscription_expired' => S.current.subscriptionBlocked,
+  'phone_unverified' => S.current.phoneUnverifiedSale,
   _ => e.message ?? S.current.saleRefused,
 };
 

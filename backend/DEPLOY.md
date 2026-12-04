@@ -58,7 +58,9 @@ Toutes les données des magasins (articles, ventes, clients, photos) vivent sur 
 
     ADMIN_EMAIL=votre@adresse.cm
     ADMIN_PASSWORD_HASH=          # voir étape 5
-    SUPPORT_WHATSAPP=+2376XXXXXXXX   # boutons « Essayer » du site et aide dans l'app
+    SUPPORT_WHATSAPP=+2376XXXXXXXX   # boutons « Essayer » du site, aide dans l'app, messages « Valider mon compte »
+    VERIFY_REMIND_AFTER=30           # vérification différée : relance à partir de 30 ventes du magasin
+    VERIFY_BLOCK_AFTER=50            # … nouvelles ventes en attente de vérification à partir de 50
     SELLAM_APK_URL=                 # lien de l'APK pilote : le site affiche « Télécharger l'app Android »
 
 Le site de présentation est la page d'accueil (`/`) ; il n'utilise aucun CDN (polices dans `public/fonts`).
@@ -124,7 +126,18 @@ Gardez 14 jours. Testez une restauration une fois avant le pilote. Sauvegardez a
 Rien à changer dans l'app : elle lit `GET /api/auth/config` au lancement. Les messages (réponse WhatsApp, SMS) partent
 dans la langue choisie dans l'app (français ou anglais).
 
-**WhatsApp (message envoyé par l'utilisateur)**
+**Sans démarche Meta (recommandé pour le pilote) : vérification différée, validée à la main**
+
+Laissez WhatsApp et SMS décochés dans /admin > Réglages. Le commerçant s'inscrit avec son numéro et un code secret.
+À partir de 30 ventes, l'app lui demande de vérifier son numéro ; à 50, les nouvelles ventes sont en attente
+(consultation, dettes et ventes déjà faites hors ligne restent possibles). Il touche « Vérifier sur WhatsApp » :
+WhatsApp s'ouvre vers `SUPPORT_WHATSAPP` (votre WhatsApp Business habituel, sur votre téléphone) avec
+« Valider mon compte Sellam Now – magasin – numéro ». Vous recevez le message, vous vérifiez que **le numéro
+expéditeur est celui écrit dans le message**, puis /admin > tableau de bord > « Numéros à vérifier » > « Vérifier »
+(recherche par les derniers chiffres). L'app se débloque au prochain retour dans l'app. Inviter un collaborateur
+demande aussi un numéro vérifié. Rien à payer, rien à configurer chez Meta.
+
+**WhatsApp automatique (plus tard, quand les messages deviennent trop nombreux)**
 
 Principe : l'app ouvre WhatsApp avec « SELLAM-123456 » vers votre numéro Business ; l'utilisateur l'envoie ; Meta
 transmet le message au webhook ; le serveur vérifie l'expéditeur et le code, puis répond sur WhatsApp

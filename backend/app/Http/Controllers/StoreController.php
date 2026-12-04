@@ -85,6 +85,10 @@ class StoreController extends Controller
             return ApiError::make('invalid_phone', 'Ce numéro ne semble pas correct.', 422);
         }
         $store = CurrentStore::get();
+        // Partager l'accès au magasin : seulement avec un numéro de propriétaire vérifié.
+        if (! $store->ownerVerified()) {
+            return ApiError::make('phone_unverified', 'Vérifiez le numéro du propriétaire sur WhatsApp avant d’inviter quelqu’un.', 403);
+        }
         if ($store->users()->where('phone', $phone)->exists()) {
             return ApiError::make('already_member', 'Cette personne fait déjà partie du magasin.', 409);
         }
